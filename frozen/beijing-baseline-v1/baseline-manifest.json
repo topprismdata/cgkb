@@ -1,0 +1,86 @@
+{
+ "artifact": "beijing-regression-baseline",
+ "version": "v1",
+ "frozen_at": "2026-11-27",
+ "frozen_by": "L-b (authorized by L-a 2026-11-27)",
+ "location": "/Users/mac/cgkb/frozen/beijing-baseline-v1",
+ "human_readable_manifest": "FREEZE_MANIFEST.md",
+ "anchor_metrics": {
+  "features_total": 8038,
+  "level1": 1,
+  "level3": 16,
+  "level5": 8021,
+  "villages_valid_pct": 100.0,
+  "village_district_assignment_pct": 100.0,
+  "village_overlaps": 0,
+  "districts_contained": 16,
+  "beijing_fence_area_deg2": 1.7350081732326912,
+  "beijing_fence_area_km2": 16324.69,
+  "village_area_ratio_pct": 100.00817944362433,
+  "township_layer": "EXCLUDED from fences; D03 code-based attribution only; tag derivation=code-based (L-a decision 2026-11-27)"
+ },
+ "reproduction": [
+  "python3 /tmp/build_bj_fence.py",
+  "python3 /tmp/fix_bj_stray.py  # in-place clean; source of truth",
+  "python3 /tmp/build_bj_map.py",
+  "python3 /tmp/to_gcj02.py",
+  "cd frozen/beijing-baseline-v1 && shasum -a 256 -c SHA256SUMS"
+ ],
+ "environment": {
+  "python": "3.9.6",
+  "shapely": "2.0.7",
+  "pyshp": "3.1.9",
+  "os": "macOS arm64"
+ },
+ "frozen_files": {
+  "outputs/北京-five-level-fence-gcj02.geojson": {
+   "sha256": "428a9c299596a4dab3b4afb463ad5eb74f7607a4145e6fa8f657a97c429619af",
+   "bytes": 51071852
+  },
+  "outputs/北京-five-level-fence-report.md": {
+   "sha256": "b8cfea18591e3805e9524baceb90fd092f37b4d41269f43040136585667d12b8",
+   "bytes": 3495
+  },
+  "outputs/北京-five-level-fence.geojson": {
+   "sha256": "3816b76675617962430b4d1c21a79103e5cf73f86387747496a2816c080e7780",
+   "bytes": 43900891
+  },
+  "outputs/北京-five-level-fence.html": {
+   "sha256": "a64a4b50b96105e81781716cafd89c30698b34737887d53c88b60dc8f26f7b54",
+   "bytes": 15575417
+  },
+  "outputs/北京-five-level-fence.summary.json": {
+   "sha256": "cc7130515943ff2d2b56465b0e22341758fba776fce9a8bfd5f268dbe43f6af5",
+   "bytes": 890
+  },
+  "scripts/build_bj_fence.py": {
+   "sha256": "4d9c8d8134b7cdbeea0761223f417f6b2b35312b38f4b6c517db3c81171265b6",
+   "bytes": 8187
+  },
+  "scripts/build_bj_map.py": {
+   "sha256": "7b49e0de93e13a43c1c1b16f9c408a67caaad869a136aac29e55d65ae50a7e1d",
+   "bytes": 8391
+  },
+  "scripts/fix_bj_stray.py": {
+   "sha256": "1fc68adbe9f6c05d85be345694a653a00a358ca89567ac092d1846f1f0301d5e",
+   "bytes": 3696
+  },
+  "scripts/t02_dbf.py": {
+   "sha256": "411c19c2d76b735ac2b38ad230a770a3214f41632162182c5eae240ce8e4d2a4",
+   "bytes": 2714
+  },
+  "scripts/to_gcj02.py": {
+   "sha256": "2fa029cad5dff59c331fc8a937ee2e1aabf0a694178dae7209bbe51966ec5f13",
+   "bytes": 3463
+  }
+ },
+ "input_hashes": {
+  "T02:北京村界/北京村界.shp": "8ff797306d8994a9f10f3d0e4f40caf21ae05ea776352ea1370c79463d35e7ac",
+  "T02:北京村界/北京村界.dbf": "f58a7dc63fd01ee066a1d84fa8fee3c2235808ca6950f671dc54e57e72ac11fe",
+  "D03:D03/divisions.csv": "76dc6372ed78b192f455b77d7fa9804fe119133e6b95ce666668c2044dc4722c",
+  "D03:D03/townships.csv": "8df9978d5375ac8cd73cb12cbd1e51239867d007f8a503d6ae6ad10093b990b4",
+  "D03:D03/villages_v1.json.gz": "70147c3da69df749ad0d22fd2e2c19359990acd7c1097ea9b494c63574c3c81a",
+  "OSM:t03-admin-boundaries.geojson": "cc91903485bb3b5210b9ed1068baebbc966642f0203e4006c6c43a06961799ab",
+  "OSM:china-latest.osm.pbf": "50e83c968522a456b80b9a2c1d25d4270d5b87bf224c42ed8cb03dc1d4635213"
+ }
+}

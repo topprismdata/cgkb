@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cgkb.local/spec/inference.schema.json",
+  "title": "CGKB 推理层输出契约 v2",
+  "description": "推理产物契约。proof chain 为最小单位；同一候选允许多条独立链（禁止合并）。",
+  "type": "object",
+  "required": ["gate_id", "run_id", "run_status", "engine_version", "ledger_sha256", "chains"],
+  "additionalProperties": false,
+  "properties": {
+    "gate_id": { "type": "string", "minLength": 1 },
+    "run_id": { "type": "string", "minLength": 1 },
+    "run_status": { "enum": ["VALID", "INVALID"] },
+    "engine_version": { "type": "string", "minLength": 1 },
+    "ledger_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "generated_at": { "type": "string" },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "chains": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/proofChain" }
+    }
+  },
+  "$defs": {
+    "grade": { "enum": ["A", "B", "C", "D", "NOT_EVIDENCE"] },
+    "proofChain": {
+      "type": "object",
+      "required": [
+        "proof_id", "candidate_id", "rule_id", "rule_version", "premise_class",
+        "entity_key", "decision", "abstain_code", "abstain_reason",
+        "premise_ids", "evidence_ids", "minimal_support_set", "derivation_path",
+        "premise_grades", "rule_cap", "source_family_caps", "result_grade",
+        "engine_version"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "proof_id": { "type": "string", "minLength": 1 },
+        "candidate_id": { "type": "string", "minLength": 1 },
+        "rule_id": { "type": "string", "minLength": 1 },
+        "rule_version": { "type": "integer", "minimum": 1 },
+        "premise_class": { "enum": ["OBSERVATION", "INFERENCE"] },
+        "entity_key": { "type": "string", "minLength": 1 },
+        "decision": { "enum": ["CANDIDATE", "ABSTAIN"] },
+        "abstain_code": {
+          "enum": ["", "NO_CONDITION_MATCHED", "UNKNOWN_CONDITION", "PREMISE_CONFLICT",
+                   "MISSING_FEATURE", "LLM_PREMISE_IN_OBSERVATION_RULE"]
+        },
+        "abstain_reason": { "type": "string" },
+        "premise_ids": { "type": "array", "items": { "type": "string" } },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } },
+        "minimal_support_set": { "type": "array", "items": { "type": "string" } },
+        "derivation_path": { "type": "array", "items": { "type": "string" } },
+        "premise_grades": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/grade" }
+        },
+        "rule_cap": { "$ref": "#/$defs/grade" },
+        "source_family_caps": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/grade" }
+        },
+        "result_grade": { "$ref": "#/$defs/grade" },
+        "engine_version": { "type": "string", "minLength": 1 },
+        "unknown_premise_ids": { "type": "array", "items": { "type": "string" } },
+        "llm_model": { "type": "string" },
+        "llm_cache_key": { "type": "string" },
+        "model_artifact_sha": { "type": "string" },
+        "omlx_version": { "type": "string" },
+        "prompt_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "request_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "response_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "params": { "type": "object" },
+        "output_schema_version": { "type": "string" },
+        "gcj02_adapter_version": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "decision": { "const": "ABSTAIN" } }, "required": ["decision"] },
+          "then": {
+            "properties": { "abstain_reason": { "minLength": 1 } },
+            "required": ["abstain_reason"]
+          }
+        },
+        {
+          "if": { "properties": { "decision": { "const": "CANDIDATE" } }, "required": ["decision"] },
+          "then": {
+            "properties": {
+              "abstain_reason": { "const": "" },
+              "abstain_code": { "const": "" },
+              "result_grade": { "enum": ["A", "B", "C", "D"] }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

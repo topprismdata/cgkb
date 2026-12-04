@@ -1,0 +1,333 @@
+{
+ "artifact": "source-inventory",
+ "version": "v1",
+ "generated": "2026-11-27",
+ "by": "L-b (WP0 closeout)",
+ "sources": [
+  {
+   "id": "T02",
+   "role": "village/community boundaries (research-use, NOT official statistics口径)",
+   "origin": "github china-village-boundaries (rights verified separately in T02 audit reports)",
+   "download_dir": "/tmp/cgkb-t02-dl",
+   "download_size_gb": 7.8,
+   "zip_count": 33,
+   "zips": [
+    {
+     "file": "village-boundaries-shanghai.zip",
+     "sha256_expected": "c313041b2abf003cdd19c76925e97fea5d419f19f8f64960c8b95ddc3a51ff84",
+     "bytes": 59335136,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-yunnan.zip",
+     "sha256_expected": "9e5af622eebda09a7fd364f0b385ccd4267890e77390ea6ae8a524c87ba50aed",
+     "bytes": 17764323,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-neimenggu.zip",
+     "sha256_expected": "a0847e8b72f1d054617314509c3854f64fbc3e43e302cbe840b67e175bd8ca26",
+     "bytes": 513128041,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-beijing.zip",
+     "sha256_expected": "cc98abc2080cf7ccd0daea92c856a76554294c60b0fc3979dfd3a98f17991560",
+     "bytes": 13495963,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-jilin.zip",
+     "sha256_expected": "630cc18849a0375ea007a40da57767c6c88f23805041ea19c7cf22e98eab2ebb",
+     "bytes": 161624204,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-sichuan.zip",
+     "sha256_expected": "0569b3edc6bfb4d70f722c81ebd7568b040d712d39072d6c19c9ab59454c4907",
+     "bytes": 315692101,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-tianjin.zip",
+     "sha256_expected": "2118b5c1f568c6d754e4ce7b43498cf58757ede9ad7af5c0cad44ae829e600bb",
+     "bytes": 6388255,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-ningxia.zip",
+     "sha256_expected": "1b11bb7a7bdc46482637a6c19110a53e30990274607d5f122dfaaa67a70583c5",
+     "bytes": 4708838,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-anhui.zip",
+     "sha256_expected": "73fa0c508f20c76356d9f37f725a58f994743b130d278ac8dc44136e2b39dd78",
+     "bytes": 156110226,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-shandong.zip",
+     "sha256_expected": "539de659294d87120a24dc8e18875847ecac8c76cdc78cd6acebf0056b16c61f",
+     "bytes": 686385551,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-shanxi.zip",
+     "sha256_expected": "37354abd51c60ffc8a2ccb802f1aac14eaff9a6290376d04543e1be209bc9a0c",
+     "bytes": 378490905,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-guangdong.zip",
+     "sha256_expected": "70d0204d8a129743eb2ae5a942fa8bb87dbd0205f179165ff50738446c544f11",
+     "bytes": 434503221,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-guangxi.zip",
+     "sha256_expected": "51a0542d3417cb50960efc2df059522245c493961628bc225e15627927dae5db",
+     "bytes": 392393803,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-xinjiang.zip",
+     "sha256_expected": "34d5c7a0da9a2478ee858cf882ab9cc5a1a51825a6de2c4b157018dd57f1caa9",
+     "bytes": 183484876,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-jiangsu.zip",
+     "sha256_expected": "bcdc4448382742db3254dbac5fc9588eb88b75d494d759ccc734fe584772bd1e",
+     "bytes": 28438553,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-jiangxi.zip",
+     "sha256_expected": "92ea5af6bbb047064f5de639662e6e20acca338109391c2159a067e9c82735de",
+     "bytes": 622361585,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-hebei.zip",
+     "sha256_expected": "56986f9546af91b7e6783b0ea4b4499beb514d32d06b5f8beb087e94293cf5e2",
+     "bytes": 161790143,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-henan.zip",
+     "sha256_expected": "54e06ab899916a223548a492eed9cb897c343d966dbefd862b8cca4c14763547",
+     "bytes": 198054402,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-zhejiang.zip",
+     "sha256_expected": "61ad828aeef721dc559e60af382b0c969d9635ec6e9169ad2875428c75f43697",
+     "bytes": 637345063,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-hainan.zip",
+     "sha256_expected": "55788c9e007eb92f3af7dcb427c42f7ad11a825400923ec857c01cf58d56152c",
+     "bytes": 64837178,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-hubei.zip",
+     "sha256_expected": "af53538ff11b9174e7e8843b788e2dee06f91c4933d11b06ae84b0d1ae85dc63",
+     "bytes": 427373110,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-hunan.zip",
+     "sha256_expected": "e6e77f92bea483db608acba241e0d484eebed460348bbeefb50e9d889c010d99",
+     "bytes": 703383487,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-macau.zip",
+     "sha256_expected": "bac8a6b8be2307e1c80705e5a5298f6be8d6703736653cdc2f73d942c26a573c",
+     "bytes": 1034233,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-gansu.zip",
+     "sha256_expected": "2385c21b9e1ed84203fa01916691f3df063711fcd3f39e0eeaaa19156b32ed39",
+     "bytes": 403476013,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-fujian.zip",
+     "sha256_expected": "004857a627e20c2b836f3768a111af0d7fb6a01599fada152dff1f266805c720",
+     "bytes": 229738623,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-xizang.zip",
+     "sha256_expected": "d06975355ed1777084fae7352cf563275fa6bbd7542be276477760ffcd7f48b0",
+     "bytes": 108505196,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-guizhou.zip",
+     "sha256_expected": "7735e90138f0562e2a81d727603bd76c432334604627ddfb2d7d07f6c50ef73f",
+     "bytes": 299858469,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-liaoning.zip",
+     "sha256_expected": "ece75b96317ac41ba8d4389cffea3f33dc623eb17eed1d5400adf0fa2e793507",
+     "bytes": 140428666,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-chongqing.zip",
+     "sha256_expected": "d553fc186d014cb2ff08f336319a60b6d88dc34eb58de13b91a1ae3d810a63be",
+     "bytes": 14665805,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-shaanxi.zip",
+     "sha256_expected": "76a6cc3acba667e60f063ddda17964df8f0d069c5c66cb2cdd474ab873dc6a2a",
+     "bytes": 256122508,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-qinghai.zip",
+     "sha256_expected": "385cba1a8f7b823fe58e26e794ebd1306e85c6a5d6567e109df92b06f50781c3",
+     "bytes": 80604994,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-hongkong.zip",
+     "sha256_expected": "b488f227ae87c39d51447db417340a2910a4cbbfdc5d81fcdc5f3c47b1e2aaea",
+     "bytes": 26371021,
+     "sha256_verified_20261127": true
+    },
+    {
+     "file": "village-boundaries-heilongjiang.zip",
+     "sha256_expected": "cf6723954156831d484e9d990e360b6e8c8bfe4eea6abeede045234f56442788",
+     "bytes": 413031358,
+     "sha256_verified_20261127": true
+    }
+   ],
+   "checksum_file": {
+    "path": "/tmp/cgkb-t02-dl/SHA256SUMS.txt",
+    "sha256": "6b0225fa898abd1e404b6545cb391b382a62771baa5bbc4119ce8df403fed28d"
+   },
+   "verify_result_20261127": "33/33 SHA256 OK (49.7s)",
+   "extracted_dir": "/tmp/cgkb-t02-raw",
+   "extracted_provinces": [
+    "上海村界",
+    "云南村界",
+    "内蒙村界",
+    "北京村界",
+    "吉林村界",
+    "四川村界",
+    "天津村界",
+    "宁夏村界",
+    "安徽村界",
+    "山东村界",
+    "山西村界",
+    "广东村界",
+    "广西村界",
+    "新疆村界",
+    "江苏村界",
+    "江西村界",
+    "河北村界",
+    "河南村界",
+    "浙江村界",
+    "海南村界",
+    "湖北村界",
+    "湖南村界",
+    "澳门堂区统计区",
+    "甘肃村界",
+    "福建村界",
+    "西藏村界",
+    "贵州村界",
+    "辽宁村界",
+    "重庆村界",
+    "陕西村界",
+    "青海村界",
+    "香港选区统计区单元区",
+    "黑龙江村界-林业局界"
+   ],
+   "extracted_top_files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.en.md",
+    "README.ja.md",
+    "README.md",
+    "SCHEMA_MAPPING.md",
+    "metadata.json"
+   ],
+   "beijing_audited": true,
+   "other_provinces_audited": false,
+   "extracted_is_git_checkout": true,
+   "extracted_git_commit": "e606641bc0d6cc1c41588f14610550ec40a0563e"
+  },
+  {
+   "id": "D03",
+   "role": "admin division codes/names + township codes + village codes with town/type",
+   "files": {
+    "divisions.csv": {
+     "sha256": "76dc6372ed78b192f455b77d7fa9804fe119133e6b95ce666668c2044dc4722c",
+     "bytes": 128171
+    },
+    "townships.csv": {
+     "sha256": "8df9978d5375ac8cd73cb12cbd1e51239867d007f8a503d6ae6ad10093b990b4",
+     "bytes": 1923737
+    },
+    "villages_v1.json.gz": {
+     "sha256": "70147c3da69df749ad0d22fd2e2c19359990acd7c1097ea9b494c63574c3c81a",
+     "bytes": 6083830
+    }
+   },
+   "counts": {
+    "divisions": 3215,
+    "townships": 38750,
+    "villages": 604626,
+    "counties_in_villages": 2840
+   }
+  },
+  {
+   "id": "OSM",
+   "role": "L1/L3 boundaries (cleaned for stray parts)",
+   "files": {
+    "china-latest.osm.pbf": {
+     "sha256": "50e83c968522a456b80b9a2c1d25d4270d5b87bf224c42ed8cb03dc1d4635213",
+     "bytes": 1645982006
+    },
+    "t03-admin-boundaries.geojson": {
+     "sha256": "cc91903485bb3b5210b9ed1068baebbc966642f0203e4006c6c43a06961799ab",
+     "bytes": 895228603
+    }
+   }
+  },
+  {
+   "id": "JD-KB",
+   "role": "JD patents+papers evidence store (WP7)",
+   "location": "/Users/mac/cgkb/kb/jd",
+   "items": 12,
+   "fulltext_items": 11,
+   "blocked_items": [
+    {
+     "name": "KDD2023_Towards-Equitable-Assignment",
+     "doi": "10.1145/3580305.3599915"
+    }
+   ]
+  },
+  {
+   "id": "BEIJING-BASELINE",
+   "role": "frozen regression baseline (WP3 gate)",
+   "location": "/Users/mac/cgkb/frozen/beijing-baseline-v1",
+   "sha_anchor": "SHA256SUMS 10/10"
+  }
+ ],
+ "governance": {
+  "append_only": true,
+  "cgkb_v1": "FROZEN untouched",
+  "gates_g01_g10": "FROZEN untouched",
+  "t02_usage": "research-only; no official-statistics claims"
+ }
+}

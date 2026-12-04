@@ -1,0 +1,221 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://cgkb.local/schemas/inference-rule-v2.json",
+ "title": "CGKB 推理规则文件（契约 v2）",
+ "description": "规则是数据：结构由本 schema 固定，判定语义由条件的三值求值决定。",
+ "type": "object",
+ "required": [
+  "rule_id",
+  "version",
+  "premise_class",
+  "derived_grade_cap",
+  "required_features",
+  "conditions",
+  "abstain_when"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "rule_id": {
+   "type": "string",
+   "pattern": "^[A-Z]{2}-[0-9]{3}$"
+  },
+  "version": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "description": {
+   "type": "string",
+   "minLength": 1
+  },
+  "premise_class": {
+   "enum": [
+    "OBSERVATION",
+    "INFERENCE"
+   ]
+  },
+  "derived_grade_cap": {
+   "description": "本规则结论的行政证据等级封顶（A 最强，D 最弱）。",
+   "enum": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  "required_features": {
+   "description": "缺失即判 MISSING_FEATURE 弃权的特征名。",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "minItems": 1,
+   "uniqueItems": true
+  },
+  "premise_predicates": {
+   "description": "本规则默认前提来源的冻结账本 claim predicate 集合。",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   },
+   "minItems": 1,
+   "uniqueItems": true
+  },
+  "conflicts_from_claims": {
+   "description": "为真时，实体 claim 带 conflicts 或同来源族互相矛盾即判 PREMISE_CONFLICT 弃权。",
+   "type": "boolean"
+  },
+  "statement_template": {
+   "description": "结论 statement 模板，占位符取自特征名与保留名。",
+   "type": "string",
+   "minLength": 1
+  },
+  "conditions": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "when",
+     "then"
+    ],
+    "properties": {
+     "when": {
+      "description": "条件等值式；等值 {k: v}，集合成员 {k: {in: [...]}}。when 内不得出现 always。",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+       "not": {
+        "const": "always"
+       }
+      },
+      "additionalProperties": {
+       "$ref": "#/$defs/criterion"
+      }
+     },
+     "then": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "predicate",
+       "grade"
+      ],
+      "properties": {
+       "predicate": {
+        "type": "string",
+        "minLength": 1
+       },
+       "grade": {
+        "type": "string",
+        "minLength": 1
+       },
+       "statement": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "premise_predicates": {
+      "description": "本条链的前提来源 predicate 集合；缺省沿用规则级 premise_predicates。",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+     }
+    }
+   }
+  },
+  "abstain_when": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "missing_features"
+    ],
+    "properties": {
+     "missing_features": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "criterion": {
+   "description": "条件算子：等值 {k: v}、集合成员 {k: {in: [...]}}；name_forms_by_snapshot 另支持 {nonempty: bool} 与 {min_years: int}；其余算子一律不受理（v2 已移除 eq/always）。",
+   "anyOf": [
+    {
+     "type": [
+      "string",
+      "number",
+      "boolean"
+     ]
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "in"
+     ],
+     "properties": {
+      "in": {
+       "type": "array",
+       "minItems": 1
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "nonempty"
+     ],
+     "properties": {
+      "nonempty": {
+       "type": "boolean"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "min_years"
+     ],
+     "properties": {
+      "min_years": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "has_year"
+     ],
+     "properties": {
+      "has_year": {
+       "type": "integer",
+       "minimum": 1900,
+       "maximum": 2999
+      }
+     }
+    }
+   ]
+  }
+ }
+}

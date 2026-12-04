@@ -1,0 +1,245 @@
+# 围栏资产实体契约 v2（Schema v2）
+# 依据：GPT R02 H 节（层级/编码/时态）+ 5.8（实体存在≠有可认证几何）+ 本项目自查
+# 状态：CANDIDATE（冻结前须过 R03-06 口径表与 G0-D 测绘合规）
+version: 2
+supersedes: "v1（只有 level 一个相对深度字段，语义混淆）"
+scope: 长沙（当前目标）；省/市/县/乡/村五级
+
+# ---------------------------------------------------------------- 概念拆分
+# 三个「层级」概念**不得**混用（v1 的全部混乱来自只用一个 level）
+concepts:
+  admin_level:
+    definition: 行政区划标准语义层级
+    values: [L1_PROVINCE, L2_PREFECTURE, L3_COUNTY, L4_TOWNSHIP, L5_VILLAGE_COMMUNITY]
+    rule: 按《行政区划管理条例》语义；直辖市/省直辖县级单位须按省定制映射，不得全国一套
+  tree_depth:
+    definition: 当前数据集内部的相对深度（树深度，不是行政语义）
+    type: integer
+    example: "长沙产物中 level=1 是「长沙市」（L2），不是省"
+  geometry_source_level:
+    definition: 几何来源所对应的层级（同一实体的几何可能来自不同层级的数据）
+    type: string
+    example: "L5 村面 由 L3 区县界的质心归属裁剪而得 → geometry_source_level=L3"
+
+# ---------------------------------------------------------------- 实体
+entity:
+  required: [entity_id, entity_type, name, admin_level, source_codes, mapping, geometry_status]
+  fields:
+    entity_id:
+      type: string
+      rule: >
+        稳定内部 ID。当前口径：D03 village/township/county code（18 位村、12 位乡镇/区县）。
+        无编码时用 `{namespace}:{code}:{name_hash}`，禁止用行号/名称。
+    entity_type:
+      enum: [ADMIN_DIVISION, AUTONOMOUS_ORG, STATISTICAL_UNIT, FUNCTIONAL_ZONE, UNKNOWN]
+      note: >
+        村/社区是**基层群众自治组织**（AUTONOMOUS_ORG），与县/乡镇（ADMIN_DIVISION）法律性质不同；
+        不得把两者当作同一 entity_type。
+    admin_level: {ref: concepts.admin_level}
+    tree_depth: {ref: concepts.tree_depth}
+    geometry_source_level: {ref: concepts.geometry_source_level}
+    name:
+      type: string
+      note: 名称仅用于展示与匹配键，**不得**作为实体身份
+    source_codes:
+      type: array
+      items:
+        namespace: {enum: [T02, D03, OSM, OFFICIAL, OTHER]}
+        code: {type: string}
+        source_vintage: {type: string, note: "未知写 UNKNOWN；禁止用下载日期冒充数据有效日期"}
+        observed_at: {type: date, note: "数据观察时间"}
+    mapping:
+      status: {enum: [UNVERIFIED, PARTIAL, VERIFIED, CONFLICT]}
+      method: {type: string, note: "名称精确/几何质心/上级路径/人工?（本项目禁人工 → 只允许自动化方法）"}
+      evidence_ids: {type: array, items: string}
+      rule: 禁止为凑 100% join 补零/截断/自动确认模糊匹配
+    geometry_status:
+      enum: [NO_GEOMETRY, PROXY, REFERENCE_UNVERIFIED, CROSS_SOURCE_CONSISTENT, AUTHORITATIVE]
+      rule: >
+        与许可/时态/发布状态**分离**；允许留空（NO_GEOMETRY 是合法且诚实的状态）。
+    release_status:
+      enum: [HOLD, UNDER_REVIEW, INTERNAL_ONLY, PUBLIC_OK]
+      note: 由资产依赖传播自动计算，不由人记
+
+# ---------------------------------------------------------------- 门禁
+gates:
+  TEMPORAL_COMPATIBILITY_GATE:
+    fields: [observed_at, entity_valid_from, entity_valid_to, geometry_valid_from, geometry_valid_to, processed_at]
+    rule: 未知一律 UNKNOWN；下载日期 ≠ 数据有效日期
+    status: 未闭合（T02 数据年代 2010–2022、多数约 2016 前后）
+  INFORMATION_FLOW_REGISTER:
+    rule: 参考面（T02）不得用于模型选择、特征归属未申明步骤、测试后处理、依测试成绩反复调参、测试类别专用编码
+  IMPLEMENTATION_ASSUMPTION_REGISTER:
+    labels: [PAPER_SPECIFIED, PAPER_AMBIGUOUS, IMPLEMENTATION_CHOICE, INTENTIONAL_DEVIATION]
+  REFERENCE_SUPPORT_CONDITIONED_TASK:
+    rule: 研究区由参考面并集定义 → 只研究给定参考范围下的内部归属重建
+  G0_SPLIT:
+    items:
+      G0-A: 来源与数据获取方式
+      G0-B: 原始权利及授权链
+      G0-C: 派生资产许可兼容性
+      G0-D: 测绘与地图发布合规（未审）
+      G0-E: 数据安全及公开范围
+      G0-F: 坐标参考系及转换历史
+      G0-G: 数据年代与适用时点
+
+# ---------------------------------------------------------------- 覆盖率（两条线，不得相加）
+coverage:
+  entity_catalog_coverage:
+    definition: 名录中实体数 / 应覆盖实体数
+    current: 可全量（D03 名录）
+  geometry_coverage:
+    definition: 有可发布几何的实体数 / 名录实体数
+    current: 分层统计（L1/L4 缺产物；L5 依赖 T02 → HOLD）
+  provider_coverage:
+    definition: 有可信归属关系证据的实体比例
+    sub_metrics: [candidate_coverage, verified_association_coverage, training_ready_coverage]
+
+# ---------------------------------------------------------------- 迁移
+migration:
+  from: v1
+  deprecated_fields: [level]
+  rule: >
+    旧产物保留字节与哈希；新版本引入 admin_level/tree_depth/geometry_source_level 与稳定 entity_id；
+    旧字段保留但标注 deprecated；下游依赖扫描后重新发布。
+    append-only 指**审计历史不可抹去**，不代表旧错误资产必须永久可下载可消费。
+  published_assets:
+    - {dir: build-output/*-v1, level1: "实为 L2（地级市，OSM union）", level3: "L3（区县，OSM AL=6）", level5: "L5（村/社区，T02）", level4: "缺失"}
+
+# ---------------------------------------------------------------- 长沙口径下的层级可用性（实测，2026-12-02）
+changsha_layer_availability:
+  L3_county: {source: OSM AL=6, n: 9, status: 已被既有产物使用}
+  L4_township: {source: OSM AL=8, n: 173, name_match_with_d03: "170/170", quality: "面积<1.2km² 仅 2 个"}
+  L5_village: {source: T02 村面, n_in_scope: 1229, status: "需质心归属/聚合；对外分发 HOLD"}
+# ------------------------------------------------------- 观察-断言-证据-实体模型
+# 来源：GPT 2026-12-04 第三轮复审（kb/jd/reviews/2026-12-04-gpt-review-p0-closure.md）
+# 状态：随 R12 账本 v3.2 一同落地；本节为**本体级**约束，不只是 R12 的文字说明
+observation_claim_entity_model:
+  principle: >
+    空间数据中的对象、行政名录中的对象、行政沿革中的对象，不一定是同一个实体。
+    知识图谱必须同时支持 Entity→Relation→Entity 与 Observation→Claim→Evidence→Entity 两条链；
+    关系本身也必须具有时间、证据与核实状态。
+  entity_layer:
+    enum: [HISTORICAL_ADMIN_ENTITY, HISTORICAL_GEOMETRY_ENTITY, CURRENT_ADMIN_ENTITY, CURRENT_COUNTERPART_ENTITY]
+    rules:
+      - HISTORICAL_ADMIN_ENTITY: 有行政名录证据（曾在名录中被记为行政单位）
+      - HISTORICAL_GEOMETRY_ENTITY: 仅在历史空间图层中以某名称被记载，**无行政名录证据**
+      - CURRENT_ADMIN_ENTITY: 在最新名录中以行政单位出现
+      - CURRENT_COUNTERPART_ENTITY: 与历史实体存在**候选**对应关系、对应关系未经证明的现势实体
+    prohibitions:
+      - 历史几何对象不得因名称带「村」字就自动成为历史行政村实体
+      - 历史行政村不得因出现同名社区就自动成为该社区的前身
+  identity_status_by_layer:
+    HISTORICAL_ADMIN_ENTITY: IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED
+    HISTORICAL_GEOMETRY_ENTITY: IDENTITY_GEOMETRY_RECORD_ONLY
+    CURRENT_ADMIN_ENTITY: IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE
+    CURRENT_COUNTERPART_ENTITY: IDENTITY_CURRENT_UNIT_COUNTERPART
+  observation_status:
+    enum: [OBSERVED_IN_LATEST_SNAPSHOT, OBSERVED_HISTORICALLY_ONLY, OBSERVED_IN_T02_GEOMETRY_ONLY, NOT_OBSERVED]
+    rule: >
+      只对该**实体本身**成立；不得由现势对应对象（如同名社区）转授给历史实体。
+  relation_inverse_map:
+    POSSIBLE_PREDECESSOR_OF: POSSIBLE_SUCCESSOR_OF
+    POSSIBLE_SUCCESSOR_OF: POSSIBLE_PREDECESSOR_OF
+    PREDECESSOR_OF: SUCCESSOR_OF
+    SUCCESSOR_OF: PREDECESSOR_OF
+    OBSERVED_CORRESPONDENCE_OF: OBSERVED_CORRESPONDENCE_OF
+    rule: 双向关系必须满足 inverse_relation(a,b) == relation(b,a)；由本表定义，不得靠字符串替换
+  evidence_authority:
+    administrative_evidence_grade:
+      scope: 只允许出现在 **claim** 上（Claim 是唯一权威来源）
+      scale: {A: 官方调整公告或现行官方名录原文, B: 政府正式公开文件, C: 可追溯二手资料/现势名录/地图平台/空间图层, D: 间接推断}
+    derived_claim_evidence_summary:
+      scope: 实体/关系层可存派生摘要，但**不得**看起来像实体自身拥有一份独立行政证据等级
+    relation_tables:
+      rule: 只存 claim_refs；聚合等级以 derived_ 前缀标注为程序计算值
+  anchor_model:
+    fields: [entity_match, geometry_relation, anchor_quality, spatial_observation_quality, geometry_integrity]
+    rule: >
+      锚点身份匹配与空间关系**分离**；行政身份证据等级与空间观测质量**分离**；
+      未检索（NOT_SEARCHED）≠ 无锚点（NO_POI_RETURNED）。
+  gates_added:
+    EL15: 全局 claim_id 唯一
+    EL16: 关系方向与逆关系一致
+    EL17: 关系级 evidence_ids 齐备且 relation_id 与关系表一致
+    EL18: claim 时间范围不得超出证据覆盖范围
+    EL19: entity_layer 与 entity_identity_status 语义兼容
+    EL20: 行政证据等级唯一权威来源为 Claim
+    EL21: 行政事件所有前身与后继实体均可解析
+    EL22: cohort / candidate correspondence / merger 三套统计口径一致
+
+# ------------------------------------------------------- 证据约束推理层（新增段，2026-12-04）
+# 来源：GPT R12 第十轮冻结裁决「转向推理能力建设：让 Agent 能利用已建立的实体、Claim、
+# Evidence、Relation、Geometry 做有证据约束的推断」+ 用户四项拍板（首批 R-B+R-C /
+# 混合引擎 / LLM 可进链但封顶 C / S5 照旧 GPT 复审）
+# 计划：docs/superpowers/plans/2026-12-04-cgkb-evidence-constrained-inference.md
+# 状态：S0 建设中；冻结层只读，本段只描述**推理层契约**，不改任何既有段落语义
+observation_claim_entity_inference_model:
+  principle: >
+    推理层在冻结账本之上产出**候选判断**与**推导链**，不产出事实。
+    任何推断结论的行政证据等级不得高于其前提的最低等级（min-closure）；
+    前提缺失、冲突或前提类别不满足时必须弃权（ABSTAIN），不允许输出弱结论。
+  source_family:
+    family_id: LLM_INFERENCE
+    description: >
+      本地 LLM（oMLX `Ornith-1.5-35B-A3B-MLX-4bit`）在**限定上下文**上的推断产出，
+      属推断而非观察：非名录、非公告、非批复、非空间图层。
+    administrative_evidence_grade_cap: C
+    independence_status: NOT_VERIFIED
+    provenance_fields: [llm_model, llm_cache_key, prompt_sha256, response_sha256, params]
+    note: >
+      只能作为推断级前提。被 premise_class=OBSERVATION 的规则引用时该规则必须弃权，
+      因此 LLM 参与推理链但不能支撑任何"观察级事实"结论。
+  inference_claim:
+    required: [inference_id, rule_id, rule_version, premise_class, premises,
+               conclusion, derived_grade_cap, derived_grade, abstain, abstain_reason]
+    fields:
+      inference_id: {type: string, rule: 形如 INF-<RULE_ID>-<序号>}
+      rule_id: {type: string}
+      rule_version: {type: integer}
+      premise_class: {enum: [OBSERVATION, INFERENCE]}
+      entity_key: {type: string}
+      premises: {type: array, items: string, rule: 必须是冻结账本里存在的 claim_id}
+      premise_grades: {type: object, rule: {claim_id: 等级}}
+      premise_evidence_families: {type: object, rule: {claim_id: 来源族}}
+      conclusion:
+        type: object
+        fields: {predicate: string, statement: string, subject_entity_key: string, grade: string}
+      derived_grade_cap: {enum: [A, B, C, D]}
+      derived_grade: {enum: [A, B, C, D, NOT_EVIDENCE]}
+      abstain: {type: boolean}
+      abstain_reason: {type: string, rule: abstain 为 true 时必须非空；否则为空串}
+  grade_closure:
+    rule: >
+      derived_grade = min(前提等级)，再与 rule.derived_grade_cap、来源族 cap 取最小。
+      前提为空 → NOT_EVIDENCE。等级是**序数**（A>B>C>D），禁止用字符串比较。
+  premise_class_gate:
+    rule: >
+      premise_class=OBSERVATION 的规则不得引用来源族为 LLM_INFERENCE 的前提；
+      命中即该规则弃权并记 abstain_reason。
+  inference_gates:
+    IN01: 规则文件通过 schema 校验且规则集非空
+    IN02: 每条 inference 有非空 premises + rule_id + rule_version
+    IN03: 等级 min-closure 成立且不超过规则 cap
+    IN04: 账本 prohibitions 逐条检查，违反数 = 0
+    IN05: premise_class 门禁未被绕过
+    IN06: 弃权必须给出 abstain_reason；未弃权必须为空
+    IN07: 覆盖矩阵可枚举（每规则命中/弃权/未覆盖）
+    IN08: 同输入两次运行产物哈希一致
+    IN09: 反事实——删除任一前提后结论必须降级或转弃权
+    IN10: 冻结层工件哈希运行前后不变（推理层只读）
+    IN11: LLM 调用全部命中缓存且输出通过 schema
+    IN12: 推理未改写实体层字段（entities / 关系 / 观察状态）
+  prohibitions:
+    - 推理结论不得写回 entity_layer / observation_status / relation_status
+    - LLM 证据不得满足 premise_class=OBSERVATION 的规则前提
+    - 推理产物不得声称精度、准确率、召回率或复现论文数字
+    - 缺前提不得输出弱结论，必须 abstain
+    - 推理层不得修改冻结工件字节
+  authorization_boundary:
+    research_screening_snapshot: FROZEN
+    administrative_facts_fully_verified: INCOMPLETE
+    geometric_facts_fully_verified: INCOMPLETE
+    training_authorization: CLOSED
+    production_authorization: CLOSED
+    G10_G11: PENDING

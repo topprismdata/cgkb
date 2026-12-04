@@ -1,0 +1,3642 @@
+{
+ "gate_id": "R12-VILLAGE_ENTITY_STATUS_LEDGER",
+ "version": "v3.4",
+ "generated_at": "2026-12-04",
+ "script": "scripts/r12_entity_status_ledger_v32.py",
+ "supersedes": "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-v3.3.json",
+ "supersedes_reason": "GPT 第三轮复审：第一阶段本体语义（六个类型/名称分歧对象不得称 HISTORICAL_PREDECESSOR；关系方向反转；身份与层级正交；证据等级权威来源归一）、第二阶段数据完整性（重复 claim ID、证据不足的否定断言、关系级 evidence_ids、时间范围越界、合并三前身建档）、第三阶段跨产物验证（本体契约 + EL01–EL22 + 统计口径分列）",
+ "v3_1_preserved": "r12-entity-status-ledger-v3.1.json 与 r12-entity-status-ledger-v3.2.json 均保留为历史底账，未删改",
+ "v3_3_change": "v3.2 → v3.3：派生行政证据等级聚合改用显式等级序（A>B>C>D），此前用字符串 max 导致 B 级被 C 级覆盖（GPT 第六轮 P1-3 交叉核对发现）。实体、claim、关系、锚点、分类结论一律未改。",
+ "v3_4_change": "v3.3 → v3.4（GPT 第七轮 OE-01 语义核对，属**情况 B**）：OE-01 原文「是由原云山村、桥港村和新安社区合并而成」明确记载合并构成，故谓词 MERGED_INTO_SUCCESSOR → REPORTED_MERGED_INTO_SUCCESSOR，关系状态 REPORTED_NOT_OFFICIALLY_VERIFIED → OFFICIAL_CHANNEL_REPORTED，并新增 assertion_scope=REPORTED_MERGE_COMPOSITION_ONLY；OE-01 来源族由 PROVINCIAL_LIST_2021_2022 更正为 PROVINCIAL_AGENCY_PUBLICATION（厅局发布物 ≠ 批复 ≠ 名录）。**未改动**：实体集、claim 条数、锚点、8 组候选对应、15 对象分类、正式批复状态（仍 NOT_OBTAINED）、生效日期（仍 UNKNOWN）、几何继承（仍 NOT_ESTABLISHED）。",
+ "correction_block": "ERRATA-29（reports/L-a-DECISIONS-LOG.md）",
+ "gpt_review": "kb/jd/reviews/2026-12-04-gpt-review-p0-closure.md（第一轮） + 20261204-gpt-review-ledger-v3.md（第二轮） + 20261204-gpt-review-ledger-v3.1.md（第三轮） + 20261204-gpt-review-ledger-v3.2.md（第四轮） + 20261204-gpt-review-verdict-v3.4.md（第五轮） + 20261204-gpt-review-ledger-v3.3-verdict-v3.6.md（第六轮）",
+ "inputs": {
+  "ledger_v3.1_sha256": "9ab4f4ab51f2056774bca83e8e9c84f7db0ef7fe2df6f88a219318932d1f9009",
+  "ledger_v3.2_sha256": "4ed6e21e0fd15e26efb7f6f2fef001621bef07f344b2995626d91f7926b0f688",
+  "r12_entity_reconcile_sha256": "65fc4a2775d260388c9f41d5645c06388244b2a426b08fbb9e607995bff44e7e",
+  "cohort_transition_ledger_sha256": "bd985abd8ccf2bea583199c3ea82c6ec36b0b7dd46728e7b0ddb11ca6d2d6981"
+ },
+ "ontology_principle": "空间数据中的对象、行政名录中的对象、行政沿革中的对象，不一定是同一个实体：知识图谱必须同时支持 Entity→Relation→Entity 与 Observation→Claim→Evidence→Entity 两条链；关系本身也必须具有时间、证据与核实状态。",
+ "ontology_contract_ref": "spec/schema-v2.yaml（已增补 observation_claim_entity_model 与 relation_inverse_map）",
+ "semantic_layers": {
+  "entity_layer": "HISTORICAL_ADMIN_ENTITY / HISTORICAL_GEOMETRY_ENTITY / CURRENT_ADMIN_ENTITY / CURRENT_COUNTERPART_ENTITY",
+  "entity_identity_status": "按层取值的身份枚举（与层正交）",
+  "observation_status": "**该实体本身**在哪份名录里被观察到",
+  "temporal_validity": "valid_from / valid_to / observed_at",
+  "verification_status": "official_verification / evidence_sufficiency / independence",
+  "entity_relation": "实体间关系（带 relation_id + evidence_ids + relation_status）",
+  "anchor_block": "entity_match / geometry_relation / anchor_quality / spatial_observation_quality / geometry_integrity",
+  "no_implicit_propagation": [
+   "VALID_ANCHOR 不得推出 CURRENT_VILLAGE / GEOMETRY_VALID",
+   "CURRENT_ADMIN_UNIT_CANDIDATE 不得推出 GEOMETRY_VALID",
+   "REPORTED_MERGED_INTO_SUCCESSOR / PREDECESSOR_OF 不得推出前身几何等于后继几何",
+   "REPORTED_MERGED_INTO_SUCCESSOR 不得推出正式批复已取得 / 生效日期已定 / 几何继承成立",
+   "HISTORICALLY_ATTESTED 不得推出 CURRENT_OFFICIALLY_VERIFIED",
+   "OBSERVED_VILLAGE_TO_COMMUNITY_LABEL_CHANGE 不得推出已发生的正式撤村设居事件",
+   "OBSERVED_IN_LATEST_SNAPSHOT 只对该**实体本身**成立，不得由现势对应对象转授给历史实体",
+   "UNIT_TYPE_OR_NAME_DIVERGENCE 不得推出「撤村设居」或「始终为社区」",
+   "SPATIAL_HIGH 不得推出行政身份 B 级；AMap POI 的行政身份证据上限 C 级",
+   "同名/同基名对应关系不得自动认定为同一实体",
+   "历史几何对象不得因名称带「村」字就自动成为历史行政村实体",
+   "历史行政村不得因出现同名社区就自动成为该社区的前身"
+  ]
+ },
+ "entity_layer_enum": {
+  "HISTORICAL_ADMIN_ENTITY": "在历史名录中被记为行政村/社区等行政单位的实体（有行政名录证据）",
+  "HISTORICAL_GEOMETRY_ENTITY": "只在历史空间图层中以某名称被记载的实体表示（**无行政名录证据**）",
+  "CURRENT_ADMIN_ENTITY": "在最新名录中以行政单位出现的实体",
+  "CURRENT_COUNTERPART_ENTITY": "与历史实体存在候选对应关系、但对应关系未经证明的现势实体"
+ },
+ "identity_status_by_layer": {
+  "HISTORICAL_ADMIN_ENTITY": "IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED",
+  "HISTORICAL_GEOMETRY_ENTITY": "IDENTITY_GEOMETRY_RECORD_ONLY",
+  "CURRENT_ADMIN_ENTITY": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+  "CURRENT_COUNTERPART_ENTITY": "IDENTITY_CURRENT_UNIT_COUNTERPART"
+ },
+ "observation_status_enum": {
+  "OBSERVED_IN_LATEST_SNAPSHOT": "该实体**本身**在最新可得名录（D03 2025）中被直接列名",
+  "OBSERVED_HISTORICALLY_ONLY": "该实体在较早快照/文件中被列名，最新名录中不再以该实体出现",
+  "OBSERVED_IN_T02_GEOMETRY_ONLY": "该实体名称形式**只在 T02 空间图层**（2014–2015 村面）被记载，任何名录快照都未把它记为该类型的单位",
+  "NOT_OBSERVED": "无任何名录/图层列名记录"
+ },
+ "relation_inverse_map": {
+  "POSSIBLE_PREDECESSOR_OF": "POSSIBLE_SUCCESSOR_OF",
+  "POSSIBLE_SUCCESSOR_OF": "POSSIBLE_PREDECESSOR_OF",
+  "PREDECESSOR_OF": "SUCCESSOR_OF",
+  "SUCCESSOR_OF": "PREDECESSOR_OF",
+  "OBSERVED_CORRESPONDENCE_OF": "OBSERVED_CORRESPONDENCE_OF"
+ },
+ "spatial_observation_quality_enum": {
+  "SPATIAL_HIGH": "点位与目标面关系被几何计算直接判定",
+  "SPATIAL_MEDIUM": "几何关系可判但存在同名歧义或多部件覆盖问题",
+  "SPATIAL_NOT_ASSESSED": "本轮未对该对象做空间判定"
+ },
+ "administrative_evidence_grade_scale": {
+  "A": "官方调整公告或现行官方名录原文直接证明",
+  "B": "政府正式公开文件明确支持（省级厅局文件、省级名单、政府公开答复）",
+  "C": "可追溯二手资料 / 现势名录 / 地名志快照 / 地图平台收录 / 空间图层",
+  "D": "缺席、邻接、名称或间接关系推断",
+  "NOT_EVIDENCE": "待核验，不得引用"
+ },
+ "source_families": [
+  {
+   "family_id": "PROVINCIAL_AGENCY_PUBLICATION",
+   "description": "省级厅局官网发布物（新闻报道、公开答复等），**不是批复文件，也不是行政名录**",
+   "administrative_evidence_grade_cap": "B",
+   "independence_status": "UNKNOWN",
+   "note": "此类来源可支持\"官方渠道已如此记载\"这一断言；**不得**据此断言\"正式批复已取得\"\"生效日期已定\"\"几何继承成立\""
+  },
+  {
+   "family_id": "PROVINCIAL_LIST_2021_2022",
+   "description": "省级名录与厅局文件",
+   "administrative_evidence_grade_cap": "B",
+   "independence_status": "UNKNOWN"
+  },
+  {
+   "family_id": "GAZETTEER_SNAPSHOTS",
+   "description": "地名志快照 2009/2019/2020/2021",
+   "administrative_evidence_grade_cap": "C",
+   "independence_status": "UNKNOWN"
+  },
+  {
+   "family_id": "D03_CURRENT_GAZETTEER",
+   "description": "D03 现势名录（2025）",
+   "administrative_evidence_grade_cap": "C",
+   "independence_status": "UNKNOWN"
+  },
+  {
+   "family_id": "AMAP_POI",
+   "description": "AMap POI（地图平台收录）",
+   "administrative_evidence_grade_cap": "C",
+   "spatial_observation_quality_cap": "SPATIAL_HIGH",
+   "independence_status": "UNKNOWN",
+   "note": "行政身份证据上限 C；强项是空间观测，用 spatial_observation_quality 单独记录"
+  },
+  {
+   "family_id": "BAIKE_SECONDARY_CITATION",
+   "description": "百度百科（二手引用）",
+   "administrative_evidence_grade_cap": "C",
+   "independence_status": "UNKNOWN"
+  },
+  {
+   "family_id": "T02_VILLAGE_SURFACES",
+   "description": "T02 湖南省村庄面（2014–2015）",
+   "administrative_evidence_grade_cap": "C",
+   "independence_status": "UNKNOWN",
+   "note": "空间图层证据：证明某名称形式的面存在，不证明其行政类型"
+  },
+  {
+   "family_id": "GPT_REPORTED_EXTERNAL_PENDING",
+   "description": "GPT 转述的外部报道（3 条）",
+   "administrative_evidence_grade_cap": "NOT_EVIDENCE",
+   "independence_status": "NOT_VERIFIED"
+  }
+ ],
+ "oe_evidence_clarification": {
+  "OE-01": {
+   "publisher": "湖南省农业农村厅（官网发布）",
+   "title": "《长沙市| 小藠头撬动新云山乡村振兴大产业》",
+   "date": "2022-04-18",
+   "url": "https://agri.hunan.gov.cn/xxgk/gzdt/sxdt_1/202204/t20220418_22738828.html",
+   "evidence_type": "PROVINCIAL_AGENCY_PUBLICATION（厅局官网发布物：报道/答复性质，**非批复文件、非行政名录**）",
+   "verbatim": "新云山村位于官渡镇东北部，是由原云山村、桥港村和新安社区合并而成，面积约13.5平方公里，1823户，6820人",
+   "supports": [
+    "合并构成（云山村+桥港村+新安社区 → 新云山村）已被官方渠道明确记载"
+   ],
+   "does_not_support": [
+    "正式批复已取得（未取得批复原件）",
+    "生效日期已确定",
+    "几何继承成立",
+    "三前身与后继为同一实体",
+    "合并事件已获上级机关核准"
+   ],
+   "claim_predicates_using_this_evidence": [
+    "REPORTED_MERGED_INTO_SUCCESSOR"
+   ],
+   "gpt_check": "GPT 第七轮要求核对 OE-01 原文与谓词定义：结论=情况 B（原文明确记载合并构成）"
+  },
+  "OE-04": {
+   "publisher": "湖南省交通运输厅（2022 年第七批国省投入计划表）",
+   "date": "2022-06",
+   "evidence_type": "PROVINCIAL_LIST_2021_2022（省级计划/名录类文件）",
+   "supports": [
+    "2022 年官渡镇村级单位为新云山村（无云山村）"
+   ],
+   "does_not_support": [
+    "合并事件本身已获批复",
+    "合并生效日期",
+    "三前身面与后继面的几何继承"
+   ]
+  }
+ },
+ "entities": [
+  {
+   "entity_key": "永福村|永和镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-YF-01",
+     "subject_entity_key": "永福村|永和镇",
+     "predicate": "EXISTS_AS_ADMIN_UNIT",
+     "statement": "永福村在 2021-11-26（省级名录）与 2022-06（政府信息公开清单）中以「浏阳市-永和镇-永福村」三级行政层级被列名",
+     "evidence_ids": [
+      "OE-02",
+      "OE-05"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2021-11-26..2022-06",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_LIST_2021_2022",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-YF-02",
+     "subject_entity_key": "永福村|永和镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "永福村在 D03 现势名录中为永和镇行政村（43018110921610000017）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-YF-03",
+     "subject_entity_key": "永福村|永和镇",
+     "predicate": "ESTABLISHMENT_MECHANISM",
+     "statement": "永福村系本级新设（由其他乡镇析置）——无公告、无设立文件支撑",
+     "evidence_ids": [],
+     "administrative_evidence_grade": "D",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "INFERRED",
+     "temporal_scope": "未确定",
+     "temporal_state": "NOT_ESTABLISHED",
+     "source_family": null,
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "UNIQUE",
+    "geometry_relation": "OUTSIDE",
+    "anchor_quality": "NAME_MATCH_OUTSIDE_GEOMETRY",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NAME_MATCH_OUTSIDE_GEOMETRY",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 1,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 1,
+    "min_distance_to_target_polygon_m": 86.0
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 3,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-YF-01",
+     "C-YF-02",
+     "C-YF-03"
+    ]
+   }
+  },
+  {
+   "entity_key": "蓝塘寺村|乔口镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-LTS-01",
+     "subject_entity_key": "蓝塘寺村|乔口镇",
+     "predicate": "EXISTS_AS_ADMIN_UNIT",
+     "statement": "蓝塘寺村在 2021-11-26 省级名单第 45 项以乔口镇村级单位列名",
+     "evidence_ids": [
+      "OE-05"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2021-11-26",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_LIST_2021_2022",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-LTS-02",
+     "subject_entity_key": "蓝塘寺村|乔口镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中蓝塘寺村为乔口镇行政村（43011210721610000007）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-LTS-03",
+     "subject_entity_key": "蓝塘寺村|乔口镇",
+     "predicate": "ADMIN_COMPOSITION_CORROBORATION",
+     "statement": "乔口镇当期单位构成为 1 社区 + 7 行政村（百度百科词条正文，2020-06），与省级名单 8 个单位一致（跨文档一致性，独立性未验证）",
+     "evidence_ids": [
+      "BAIKE-QIAOKOU"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2020-06",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "BAIKE_SECONDARY_CITATION",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 3,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-LTS-01",
+     "C-LTS-02",
+     "C-LTS-03"
+    ]
+   }
+  },
+  {
+   "entity_key": "云山村|横市镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-YS2-01",
+     "subject_entity_key": "云山村|横市镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "云山村在 D03 现势名录中为横市镇行政村（43012411621610000021）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "AMBIGUOUS",
+    "geometry_relation": "INSIDE",
+    "anchor_quality": "VALID_ANCHOR",
+    "spatial_observation_quality": "SPATIAL_MEDIUM",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "VALID_ANCHOR",
+    "legacy_source": "r12-entity-reconcile-v1.json :: candidate_spatial_review 计数推导",
+    "counts": {
+     "n_geom_contained_pois": 3,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 1
+    },
+    "n_geom_anchor": null,
+    "n_named_anchor_entity_unique": null,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 1,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-YS2-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "清江村|社港镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-QJ-01",
+     "subject_entity_key": "清江村|社港镇",
+     "predicate": "EXISTS_AS_ADMIN_UNIT",
+     "statement": "清江村在 2021-11-26 省级名单（社港镇）中列名",
+     "evidence_ids": [
+      "OE-03",
+      "OE-05"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2021-11-26..2022-06",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_LIST_2021_2022",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-QJ-03",
+     "subject_entity_key": "清江村|社港镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中社港镇有清江村（行政村，43018110221610000033）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "AMBIGUOUS",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_MEDIUM",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 2
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-QJ-01",
+     "C-QJ-03"
+    ]
+   }
+  },
+  {
+   "entity_key": "清江村|中和镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-QJ-02",
+     "subject_entity_key": "清江村|中和镇",
+     "predicate": "EXISTS_AS_ADMIN_UNIT",
+     "statement": "清江村在 2021-11-26 省级名单（中和镇）中列名",
+     "evidence_ids": [
+      "OE-03",
+      "OE-05"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2021-11-26..2022-06",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_LIST_2021_2022",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-QJ-05",
+     "subject_entity_key": "清江村|中和镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中中和镇有清江村（行政村，43018112221610000015）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-QJ-04",
+     "subject_entity_key": "清江村|中和镇",
+     "predicate": "ANCHOR_NAME_GEOMETRY_CONFLICT",
+     "statement": "名称为「清江村村民委员会」的锚点 B0HRK1S4C1 几何落入中和镇清江村面而非社港镇面（地图平台收录 → 行政身份证据 C 级；空间观测质量高）",
+     "evidence_ids": [
+      "AMAP-POI",
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": "SPATIAL_HIGH",
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2025-12-03采集",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "AMAP_POI",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "AMBIGUOUS",
+    "geometry_relation": "INSIDE",
+    "anchor_quality": "VALID_ANCHOR",
+    "spatial_observation_quality": "SPATIAL_MEDIUM",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "VALID_ANCHOR",
+    "legacy_source": "r12-entity-reconcile-v1.json :: candidate_spatial_review 计数推导",
+    "counts": {
+     "n_geom_contained_pois": 1,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 2
+    },
+    "n_geom_anchor": null,
+    "n_named_anchor_entity_unique": null,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 3,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-QJ-02",
+     "C-QJ-05",
+     "C-QJ-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "合金村|横市镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-HJ-02",
+     "subject_entity_key": "合金村|横市镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "合金村在 D03 现势名录中为横市镇行政村（43012411621610000017）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "UNIQUE",
+    "geometry_relation": "OUTSIDE",
+    "anchor_quality": "NAME_MATCH_OUTSIDE_GEOMETRY",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NAME_MATCH_OUTSIDE_GEOMETRY",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 1,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 1,
+    "min_distance_to_target_polygon_m": 30.7
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 1,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-HJ-02"
+    ]
+   }
+  },
+  {
+   "entity_key": "福胜村|雨敞坪镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-FS-01",
+     "subject_entity_key": "福胜村|雨敞坪镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "福胜村在 D03 现势名录中为雨敞坪镇行政村（43010410421610000001）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "UNIQUE",
+    "geometry_relation": "OUTSIDE",
+    "anchor_quality": "NAME_MATCH_OUTSIDE_GEOMETRY",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NAME_MATCH_OUTSIDE_GEOMETRY",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 2,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 2,
+    "min_distance_to_target_polygon_m": 281.7
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 1,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-FS-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "华鑫市村|道林镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-HX-01",
+     "subject_entity_key": "华鑫市村|道林镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "华鑫市村在 D03 现势名录中为道林镇行政村（43012410121610000017）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 1,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-HX-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "繁荣村|坝塘镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [],
+   "claims": [
+    {
+     "claim_id": "C-FS2-01",
+     "subject_entity_key": "繁荣村|坝塘镇",
+     "predicate": "EXISTS_AS_ADMIN_UNIT",
+     "statement": "繁荣村在 2021-11-26 省级名单（坝塘镇）中列名",
+     "evidence_ids": [
+      "OE-05"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2021-11-26..2022-06",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_LIST_2021_2022",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-FS2-02",
+     "subject_entity_key": "繁荣村|坝塘镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中繁荣村为坝塘镇行政村（43012410721610000031）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-FS2-03",
+     "subject_entity_key": "繁荣村|坝塘镇",
+     "predicate": "GEOMETRY_CONFLICT",
+     "statement": "T02 同码双行（FID 1209 / 1210）几何 IoU=0、两部件互不重叠（最近间距约 977 m，以最近点对 haversine 大圆距离交叉验证，见队列回执部件级审计）；3 个锚点全部落在 FID 1210 部件",
+     "evidence_ids": [
+      "T02",
+      "AMAP-POI"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": "SPATIAL_HIGH",
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "UNIQUE",
+    "geometry_relation": "INSIDE",
+    "anchor_quality": "VALID_ANCHOR",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "BBOX_OVERLAP_DISJOINT_GEOMETRY",
+    "legacy_five_class_anchor_status": "VALID_ANCHOR",
+    "legacy_source": "r12-entity-reconcile-v1.json :: candidate_spatial_review 计数推导",
+    "counts": {
+     "n_geom_contained_pois": 3,
+     "n_name_matched_pois": 1,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": null,
+    "n_named_anchor_entity_unique": null,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "该实体在 D03 现势名录中以**同名同类型**出现 → 现势观察归属于本实体本身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 3,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-FS2-01",
+     "C-FS2-02",
+     "C-FS2-03"
+    ]
+   }
+  },
+  {
+   "entity_key": "云山村|官渡镇",
+   "entity_layer": "HISTORICAL_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED",
+   "observation_status": "OBSERVED_HISTORICALLY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2022-04-18",
+    "claim_temporal_scopes": [
+     "≤2022-04-18"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-YS-01",
+     "relation_type": "PREDECESSOR_OF",
+     "target_entity": "新云山村|官渡镇",
+     "relation_status": "OFFICIAL_CHANNEL_REPORTED",
+     "reported_event_status": "REPORTED_IN_PROVINCIAL_AGENCY_PUBLICATION",
+     "assertion_scope": "REPORTED_MERGE_COMPOSITION_ONLY",
+     "formal_approval_status": "NOT_OBTAINED",
+     "administrative_event_verification": "PARTIALLY_VERIFIED",
+     "effective_date": "UNKNOWN",
+     "geometry_inheritance_status": "NOT_ESTABLISHED",
+     "evidence_ids": [
+      "OE-01",
+      "OE-04",
+      "D03-CURRENT"
+     ],
+     "note": "OE-01 为**省级厅局官网发布物**（报道/答复性质），原文明确记载合并构成，故\"合并构成已被官方渠道记载\"成立；但**未见批复原件**，故正式批复、生效日期、几何继承均未核验。实体的继承关系不等于实体身份的延续。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-YS-01",
+     "subject_entity_key": "云山村|官渡镇",
+     "predicate": "REPORTED_MERGED_INTO_SUCCESSOR",
+     "statement": "原云山村（2022-04-18 省政府公开答复记为与桥港村、新安社区合并组建新云山村）（2022-04-18 湖南省农业农村厅官网发布物原文：「新云山村位于官渡镇东北部，是由原云山村、桥港村和新安社区合并而成」）",
+     "evidence_ids": [
+      "OE-01"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "≤2022-04-18",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_AGENCY_PUBLICATION",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-YS-05",
+     "subject_entity_key": "云山村|官渡镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在该单位同名面（2014–2015）",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "AMBIGUOUS",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_MEDIUM",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 1
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "合并事件的前身实体；最新名录中不再以该实体出现。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-YS-01",
+     "C-YS-05"
+    ]
+   }
+  },
+  {
+   "entity_key": "桥港村|官渡镇",
+   "entity_layer": "HISTORICAL_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED",
+   "observation_status": "OBSERVED_HISTORICALLY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2022-04-18",
+    "claim_temporal_scopes": [
+     "≤2022-04-18"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-YS-01",
+     "relation_type": "PREDECESSOR_OF",
+     "target_entity": "新云山村|官渡镇",
+     "relation_status": "OFFICIAL_CHANNEL_REPORTED",
+     "reported_event_status": "REPORTED_IN_PROVINCIAL_AGENCY_PUBLICATION",
+     "assertion_scope": "REPORTED_MERGE_COMPOSITION_ONLY",
+     "formal_approval_status": "NOT_OBTAINED",
+     "administrative_event_verification": "PARTIALLY_VERIFIED",
+     "effective_date": "UNKNOWN",
+     "geometry_inheritance_status": "NOT_ESTABLISHED",
+     "evidence_ids": [
+      "OE-01",
+      "OE-04",
+      "D03-CURRENT"
+     ],
+     "note": "OE-01 为**省级厅局官网发布物**（报道/答复性质），原文明确记载合并构成，故\"合并构成已被官方渠道记载\"成立；但**未见批复原件**，故正式批复、生效日期、几何继承均未核验。实体的继承关系不等于实体身份的延续。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-YS-06",
+     "subject_entity_key": "桥港村|官渡镇",
+     "predicate": "REPORTED_MERGED_INTO_SUCCESSOR",
+     "statement": "桥港村（2022-04-18 省政府公开答复记为与原云山村、新安社区合并组建新云山村）（2022-04-18 湖南省农业农村厅官网发布物原文：「新云山村位于官渡镇东北部，是由原云山村、桥港村和新安社区合并而成」）",
+     "evidence_ids": [
+      "OE-01"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "≤2022-04-18",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_AGENCY_PUBLICATION",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-YS-06-T02",
+     "subject_entity_key": "桥港村|官渡镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在该单位同名面（2014–2015）",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: candidate_spatial_review 计数推导",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "n_geom_anchor": null,
+    "n_named_anchor_entity_unique": null,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "合并事件的前身实体；最新名录中不再以该实体出现。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-YS-06",
+     "C-YS-06-T02"
+    ]
+   }
+  },
+  {
+   "entity_key": "新安社区|官渡镇",
+   "entity_layer": "HISTORICAL_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED",
+   "observation_status": "OBSERVED_HISTORICALLY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2022-04-18",
+    "claim_temporal_scopes": [
+     "≤2022-04-18"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-YS-01",
+     "relation_type": "PREDECESSOR_OF",
+     "target_entity": "新云山村|官渡镇",
+     "relation_status": "OFFICIAL_CHANNEL_REPORTED",
+     "reported_event_status": "REPORTED_IN_PROVINCIAL_AGENCY_PUBLICATION",
+     "assertion_scope": "REPORTED_MERGE_COMPOSITION_ONLY",
+     "formal_approval_status": "NOT_OBTAINED",
+     "administrative_event_verification": "PARTIALLY_VERIFIED",
+     "effective_date": "UNKNOWN",
+     "geometry_inheritance_status": "NOT_ESTABLISHED",
+     "evidence_ids": [
+      "OE-01",
+      "OE-04",
+      "D03-CURRENT"
+     ],
+     "note": "OE-01 为**省级厅局官网发布物**（报道/答复性质），原文明确记载合并构成，故\"合并构成已被官方渠道记载\"成立；但**未见批复原件**，故正式批复、生效日期、几何继承均未核验。实体的继承关系不等于实体身份的延续。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-YS-07",
+     "subject_entity_key": "新安社区|官渡镇",
+     "predicate": "REPORTED_MERGED_INTO_SUCCESSOR",
+     "statement": "新安社区（2022-04-18 省政府公开答复记为与原云山村、桥港村合并组建新云山村）（2022-04-18 湖南省农业农村厅官网发布物原文：「新云山村位于官渡镇东北部，是由原云山村、桥港村和新安社区合并而成」）",
+     "evidence_ids": [
+      "OE-01"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "≤2022-04-18",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_AGENCY_PUBLICATION",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-YS-07-T02",
+     "subject_entity_key": "新安社区|官渡镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在该单位同名面（2014–2015）",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: candidate_spatial_review 计数推导",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "n_geom_anchor": null,
+    "n_named_anchor_entity_unique": null,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "合并事件的前身实体；最新名录中不再以该实体出现。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-YS-07",
+     "C-YS-07-T02"
+    ]
+   }
+  },
+  {
+   "entity_key": "新云山村|官渡镇",
+   "entity_layer": "CURRENT_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_ADMIN_UNIT_CANDIDATE",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "D03-2025"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "B_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-YS-01",
+     "relation_type": "SUCCESSOR_OF",
+     "target_entity": "云山村|官渡镇",
+     "relation_status": "OFFICIAL_CHANNEL_REPORTED",
+     "reported_event_status": "REPORTED_IN_PROVINCIAL_AGENCY_PUBLICATION",
+     "assertion_scope": "REPORTED_MERGE_COMPOSITION_ONLY",
+     "formal_approval_status": "NOT_OBTAINED",
+     "administrative_event_verification": "PARTIALLY_VERIFIED",
+     "effective_date": "UNKNOWN",
+     "geometry_inheritance_status": "NOT_ESTABLISHED",
+     "evidence_ids": [
+      "OE-01",
+      "OE-04",
+      "D03-CURRENT"
+     ],
+     "note": "该事件的三个前身：云山村、桥港村、新安社区（均已建档）。OE-01 原文记载合并构成（官方渠道已记载）；批复原件未取得。"
+    },
+    {
+     "relation_id": "TR-YS-01",
+     "relation_type": "SUCCESSOR_OF",
+     "target_entity": "桥港村|官渡镇",
+     "relation_status": "OFFICIAL_CHANNEL_REPORTED",
+     "reported_event_status": "REPORTED_IN_PROVINCIAL_AGENCY_PUBLICATION",
+     "assertion_scope": "REPORTED_MERGE_COMPOSITION_ONLY",
+     "formal_approval_status": "NOT_OBTAINED",
+     "administrative_event_verification": "PARTIALLY_VERIFIED",
+     "effective_date": "UNKNOWN",
+     "geometry_inheritance_status": "NOT_ESTABLISHED",
+     "evidence_ids": [
+      "OE-01",
+      "OE-04",
+      "D03-CURRENT"
+     ],
+     "note": "该事件的三个前身：云山村、桥港村、新安社区（均已建档）。OE-01 原文记载合并构成（官方渠道已记载）；批复原件未取得。"
+    },
+    {
+     "relation_id": "TR-YS-01",
+     "relation_type": "SUCCESSOR_OF",
+     "target_entity": "新安社区|官渡镇",
+     "relation_status": "OFFICIAL_CHANNEL_REPORTED",
+     "reported_event_status": "REPORTED_IN_PROVINCIAL_AGENCY_PUBLICATION",
+     "assertion_scope": "REPORTED_MERGE_COMPOSITION_ONLY",
+     "formal_approval_status": "NOT_OBTAINED",
+     "administrative_event_verification": "PARTIALLY_VERIFIED",
+     "effective_date": "UNKNOWN",
+     "geometry_inheritance_status": "NOT_ESTABLISHED",
+     "evidence_ids": [
+      "OE-01",
+      "OE-04",
+      "D03-CURRENT"
+     ],
+     "note": "该事件的三个前身：云山村、桥港村、新安社区（均已建档）。OE-01 原文记载合并构成（官方渠道已记载）；批复原件未取得。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-YS-03",
+     "subject_entity_key": "新云山村|官渡镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录官渡镇含新云山村行政村（与旧云山村非同名）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-XYS-02",
+     "subject_entity_key": "新云山村|官渡镇",
+     "predicate": "EXISTS_AS_ADMIN_UNIT",
+     "statement": "2022 年省级计划表中官渡镇的村级单位为新云山村，无云山村",
+     "evidence_ids": [
+      "OE-04"
+     ],
+     "administrative_evidence_grade": "B",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2022-06",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "PROVINCIAL_LIST_2021_2022",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": null,
+   "note": "合并后继的现势实体，独立成条。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "B",
+    "claim_ids": [
+     "C-YS-03",
+     "C-XYS-02"
+    ]
+   }
+  },
+  {
+   "entity_key": "竹隐村|新港镇",
+   "entity_layer": "HISTORICAL_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED",
+   "observation_status": "OBSERVED_HISTORICALLY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2009",
+    "claim_temporal_scopes": [
+     "2009"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-ZY-01",
+     "relation_type": "POSSIBLE_PREDECESSOR_OF",
+     "target_entity": "竹隐社区|秀峰街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "SUCCESSION_UNVERIFIED"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-ZY-01",
+     "subject_entity_key": "竹隐村|新港镇",
+     "predicate": "EXISTS_AS_VILLAGE_AT_2009",
+     "statement": "2009 年地名志快照中竹隐为行政村「新港镇-竹隐村」",
+     "evidence_ids": [
+      "SNAPSHOT-2009"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-ZY-03",
+     "subject_entity_key": "竹隐村|新港镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「竹隐村」村面（2014–2015）",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**行政村**实体（有行政名录证据），与现势社区的对应关系未证明。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-ZY-01",
+     "C-ZY-03"
+    ]
+   }
+  },
+  {
+   "entity_key": "竹隐社区|秀峰街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2019..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-ZY-01",
+     "relation_type": "POSSIBLE_SUCCESSOR_OF",
+     "target_entity": "竹隐村|新港镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "SUCCESSION_UNVERIFIED"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-ZY-02",
+     "subject_entity_key": "竹隐社区|秀峰街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「竹隐社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-ZY-04",
+     "subject_entity_key": "竹隐社区|秀峰街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2019..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2019..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-ZY-02",
+     "C-ZY-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "金屏村|跳马镇",
+   "entity_layer": "HISTORICAL_ADMIN_ENTITY",
+   "entity_identity_status": "IDENTITY_HISTORICAL_ADMIN_UNIT_ATTESTED",
+   "observation_status": "OBSERVED_HISTORICALLY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2011..2016",
+    "claim_temporal_scopes": [
+     "2011..2016"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-JP-01",
+     "relation_type": "POSSIBLE_PREDECESSOR_OF",
+     "target_entity": "金屏社区|跳马镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "SUCCESSION_UNVERIFIED"
+     ],
+     "evidence_ids": [
+      "BAIKE-JP",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-JP-H1",
+     "subject_entity_key": "金屏村|跳马镇",
+     "predicate": "EXISTS_AS_VILLAGE_AT_2011",
+     "statement": "2011 年百度百科「跳马镇」条目记有金屏村（2016 年后为金屏农村社区）",
+     "evidence_ids": [
+      "BAIKE-JP"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2011..2016",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "BAIKE_SECONDARY_CITATION",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-JP-03",
+     "subject_entity_key": "金屏村|跳马镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「金屏村」村面（2014–2015）",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**行政村**实体（有行政名录证据），与现势社区的对应关系未证明。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-JP-H1",
+     "C-JP-03"
+    ]
+   }
+  },
+  {
+   "entity_key": "金屏社区|跳马镇",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2019..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-JP-01",
+     "relation_type": "POSSIBLE_SUCCESSOR_OF",
+     "target_entity": "金屏村|跳马镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "SUCCESSION_UNVERIFIED"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-JP-02",
+     "subject_entity_key": "金屏社区|跳马镇",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「金屏社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-JP-01",
+     "subject_entity_key": "金屏社区|跳马镇",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2019..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2019..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-JP-02",
+     "C-JP-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "金盆丘村|青竹湖镇",
+   "entity_layer": "HISTORICAL_GEOMETRY_ENTITY",
+   "entity_identity_status": "IDENTITY_GEOMETRY_RECORD_ONLY",
+   "observation_status": "OBSERVED_IN_T02_GEOMETRY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2014-2015",
+    "claim_temporal_scopes": [
+     "2014-2015"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-金盆丘村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "金盆丘社区|青竹湖街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "T02",
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT",
+      "T02"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-金盆丘村-03",
+     "subject_entity_key": "金盆丘村|青竹湖镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「金盆丘村」村面（2014–2015）——**只证明该名称形式的面存在**，不证明它是行政村",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-金盆丘村-04",
+     "subject_entity_key": "金盆丘村|青竹湖镇",
+     "predicate": "NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE",
+     "statement": "在**已检查的快照与现势名录范围内**（2009/2019/2020/2021 地名志快照 + D03 2025），未出现名为「金盆丘村」的行政单位；出现的是「金盆丘社区」（社区类型）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..D03-2025",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_POI_RETURNED",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_POI_RETURNED",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**几何**实体：仅能确认历史空间数据中存在该名称的面，**无行政名录证据**，故不称历史行政村、也不称某社区的前身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-金盆丘村-03",
+     "C-金盆丘村-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "金盆丘社区|青竹湖街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2009..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-金盆丘村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "金盆丘村|青竹湖镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-金盆丘村-02",
+     "subject_entity_key": "金盆丘社区|青竹湖街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「金盆丘社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-金盆丘村-01",
+     "subject_entity_key": "金盆丘社区|青竹湖街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2009..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-金盆丘村-02",
+     "C-金盆丘村-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "新源村|青竹湖镇",
+   "entity_layer": "HISTORICAL_GEOMETRY_ENTITY",
+   "entity_identity_status": "IDENTITY_GEOMETRY_RECORD_ONLY",
+   "observation_status": "OBSERVED_IN_T02_GEOMETRY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2014-2015",
+    "claim_temporal_scopes": [
+     "2014-2015"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-新源村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "新源社区|青竹湖街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "T02",
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT",
+      "T02"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-新源村-03",
+     "subject_entity_key": "新源村|青竹湖镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「新源村」村面（2014–2015）——**只证明该名称形式的面存在**，不证明它是行政村",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-新源村-04",
+     "subject_entity_key": "新源村|青竹湖镇",
+     "predicate": "NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE",
+     "statement": "在**已检查的快照与现势名录范围内**（2009/2019/2020/2021 地名志快照 + D03 2025），未出现名为「新源村」的行政单位；出现的是「新源社区」（社区类型）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..D03-2025",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_POI_RETURNED",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_POI_RETURNED",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**几何**实体：仅能确认历史空间数据中存在该名称的面，**无行政名录证据**，故不称历史行政村、也不称某社区的前身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-新源村-03",
+     "C-新源村-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "新源社区|青竹湖街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2009..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-新源村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "新源村|青竹湖镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-新源村-02",
+     "subject_entity_key": "新源社区|青竹湖街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「新源社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-新源村-01",
+     "subject_entity_key": "新源社区|青竹湖街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2009..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-新源村-02",
+     "C-新源村-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "植基村|青竹湖镇",
+   "entity_layer": "HISTORICAL_GEOMETRY_ENTITY",
+   "entity_identity_status": "IDENTITY_GEOMETRY_RECORD_ONLY",
+   "observation_status": "OBSERVED_IN_T02_GEOMETRY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2014-2015",
+    "claim_temporal_scopes": [
+     "2014-2015"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-植基村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "植基社区|青竹湖街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "T02",
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT",
+      "T02"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-植基村-03",
+     "subject_entity_key": "植基村|青竹湖镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「植基村」村面（2014–2015）——**只证明该名称形式的面存在**，不证明它是行政村",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-植基村-04",
+     "subject_entity_key": "植基村|青竹湖镇",
+     "predicate": "NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE",
+     "statement": "在**已检查的快照与现势名录范围内**（2009/2019/2020/2021 地名志快照 + D03 2025），未出现名为「植基村」的行政单位；出现的是「植基社区」（社区类型）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..D03-2025",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_POI_RETURNED",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_POI_RETURNED",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**几何**实体：仅能确认历史空间数据中存在该名称的面，**无行政名录证据**，故不称历史行政村、也不称某社区的前身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-植基村-03",
+     "C-植基村-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "植基社区|青竹湖街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2009..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-植基村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "植基村|青竹湖镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-植基村-02",
+     "subject_entity_key": "植基社区|青竹湖街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「植基社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-植基村-01",
+     "subject_entity_key": "植基社区|青竹湖街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2009..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-植基村-02",
+     "C-植基村-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "霞凝村|青竹湖镇",
+   "entity_layer": "HISTORICAL_GEOMETRY_ENTITY",
+   "entity_identity_status": "IDENTITY_GEOMETRY_RECORD_ONLY",
+   "observation_status": "OBSERVED_IN_T02_GEOMETRY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2014-2015",
+    "claim_temporal_scopes": [
+     "2014-2015"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-霞凝村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "霞凝社区|青竹湖街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "T02",
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT",
+      "T02"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-霞凝村-03",
+     "subject_entity_key": "霞凝村|青竹湖镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「霞凝村」村面（2014–2015）——**只证明该名称形式的面存在**，不证明它是行政村",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-霞凝村-04",
+     "subject_entity_key": "霞凝村|青竹湖镇",
+     "predicate": "NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE",
+     "statement": "在**已检查的快照与现势名录范围内**（2009/2019/2020/2021 地名志快照 + D03 2025），未出现名为「霞凝村」的行政单位；出现的是「霞凝社区」（社区类型）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..D03-2025",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_POI_RETURNED",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_POI_RETURNED",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**几何**实体：仅能确认历史空间数据中存在该名称的面，**无行政名录证据**，故不称历史行政村、也不称某社区的前身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-霞凝村-03",
+     "C-霞凝村-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "霞凝社区|青竹湖街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2009..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-霞凝村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "霞凝村|青竹湖镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-霞凝村-02",
+     "subject_entity_key": "霞凝社区|青竹湖街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「霞凝社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-霞凝村-01",
+     "subject_entity_key": "霞凝社区|青竹湖街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2009..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-霞凝村-02",
+     "C-霞凝村-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "兴联村|新港镇",
+   "entity_layer": "HISTORICAL_GEOMETRY_ENTITY",
+   "entity_identity_status": "IDENTITY_GEOMETRY_RECORD_ONLY",
+   "observation_status": "OBSERVED_IN_T02_GEOMETRY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2014-2015",
+    "claim_temporal_scopes": [
+     "2014-2015"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-兴联村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "兴联社区|秀峰街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "T02",
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT",
+      "T02"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-兴联村-03",
+     "subject_entity_key": "兴联村|新港镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「兴联村」村面（2014–2015）——**只证明该名称形式的面存在**，不证明它是行政村",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-兴联村-04",
+     "subject_entity_key": "兴联村|新港镇",
+     "predicate": "NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE",
+     "statement": "在**已检查的快照与现势名录范围内**（2009/2019/2020/2021 地名志快照 + D03 2025），未出现名为「兴联村」的行政单位；出现的是「兴联社区」（社区类型）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..D03-2025",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**几何**实体：仅能确认历史空间数据中存在该名称的面，**无行政名录证据**，故不称历史行政村、也不称某社区的前身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-兴联村-03",
+     "C-兴联村-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "兴联社区|秀峰街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2009..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-兴联村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "兴联村|新港镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-兴联村-02",
+     "subject_entity_key": "兴联社区|秀峰街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「兴联社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-兴联村-01",
+     "subject_entity_key": "兴联社区|秀峰街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2009..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-兴联村-02",
+     "C-兴联村-01"
+    ]
+   }
+  },
+  {
+   "entity_key": "新安寺村|新港镇",
+   "entity_layer": "HISTORICAL_GEOMETRY_ENTITY",
+   "entity_identity_status": "IDENTITY_GEOMETRY_RECORD_ONLY",
+   "observation_status": "OBSERVED_IN_T02_GEOMETRY_ONLY",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "2014-2015",
+    "claim_temporal_scopes": [
+     "2014-2015"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-新安寺村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "新安寺社区|青竹湖街道",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "T02",
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT",
+      "T02"
+     ],
+     "note": "候选对应关系，**未证明继承关系，也未证明是同一实体**；不得自动认定为行政沿革事件。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-新安寺村-03",
+     "subject_entity_key": "新安寺村|新港镇",
+     "predicate": "GEOMETRY_EXISTS_IN_T02",
+     "statement": "T02 存在同名「新安寺村」村面（2014–2015）——**只证明该名称形式的面存在**，不证明它是行政村",
+     "evidence_ids": [
+      "T02"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2014-2015",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "T02_VILLAGE_SURFACES",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-新安寺村-04",
+     "subject_entity_key": "新安寺村|新港镇",
+     "predicate": "NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE",
+     "statement": "在**已检查的快照与现势名录范围内**（2009/2019/2020/2021 地名志快照 + D03 2025），未出现名为「新安寺村」的行政单位；出现的是「新安寺社区」（社区类型）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..D03-2025",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NONE",
+    "geometry_relation": "NOT_EVALUATED",
+    "anchor_quality": "NO_NAME_MATCH",
+    "spatial_observation_quality": "SPATIAL_HIGH",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NO_NAME_MATCH",
+    "legacy_source": "r12-entity-reconcile-v1.json :: five_class_status.per_entity",
+    "counts": {
+     "n_geom_contained_pois": 0,
+     "n_name_matched_pois": 0,
+     "n_ambiguous_name_pois": 0
+    },
+    "n_geom_anchor": 0,
+    "n_named_anchor_entity_unique": 0,
+    "min_distance_to_target_polygon_m": null
+   },
+   "note": "历史**几何**实体：仅能确认历史空间数据中存在该名称的面，**无行政名录证据**，故不称历史行政村、也不称某社区的前身。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-新安寺村-03",
+     "C-新安寺村-04"
+    ]
+   }
+  },
+  {
+   "entity_key": "新安寺社区|青竹湖街道",
+   "entity_layer": "CURRENT_COUNTERPART_ENTITY",
+   "entity_identity_status": "IDENTITY_CURRENT_UNIT_COUNTERPART",
+   "observation_status": "OBSERVED_IN_LATEST_SNAPSHOT",
+   "temporal_validity": {
+    "valid_from": "UNKNOWN",
+    "valid_to": "UNKNOWN",
+    "observed_at": "D03-2025",
+    "claim_temporal_scopes": [
+     "2009..2021"
+    ],
+    "note": "valid_from/valid_to 均未取得：没有任何对象有官方调整批复原文"
+   },
+   "verification_status": {
+    "official_verification": "NOT_OFFICIALLY_VERIFIED",
+    "evidence_sufficiency": "C_GRADE_SUPPORTED",
+    "independent_source_verification": "UNKNOWN",
+    "has_grade_a_evidence": false
+   },
+   "entity_relation": [
+    {
+     "relation_id": "TR-新安寺村-01",
+     "relation_type": "OBSERVED_CORRESPONDENCE_OF",
+     "target_entity": "新安寺村|新港镇",
+     "relation_status": "UNRESOLVED",
+     "additional_candidate_relations": [
+      "SAME_ENTITY_UNVERIFIED",
+      "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+     ],
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021",
+      "D03-CURRENT"
+     ],
+     "note": "反向关系：与历史实体的候选对应关系未经证明。"
+    }
+   ],
+   "claims": [
+    {
+     "claim_id": "C-新安寺村-02",
+     "subject_entity_key": "新安寺社区|青竹湖街道",
+     "predicate": "PRESENT_IN_LATEST_SNAPSHOT",
+     "statement": "D03 现势名录中「新安寺社区」以**社区**类型出现（与历史村实体非同名同类型）",
+     "evidence_ids": [
+      "D03-CURRENT"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "D03-2025",
+     "temporal_state": "LATEST_SNAPSHOT_PRESENT",
+     "source_family": "D03_CURRENT_GAZETTEER",
+     "checked_scope": null,
+     "conflicts": []
+    },
+    {
+     "claim_id": "C-新安寺村-01",
+     "subject_entity_key": "新安寺社区|青竹湖街道",
+     "predicate": "OBSERVED_IN_SNAPSHOTS",
+     "statement": "地名志快照中以社区形态出现（2009..2021）",
+     "evidence_ids": [
+      "SNAPSHOT-2009",
+      "SNAPSHOT-2019",
+      "SNAPSHOT-2020",
+      "SNAPSHOT-2021"
+     ],
+     "administrative_evidence_grade": "C",
+     "spatial_observation_quality": null,
+     "independence_status": "UNKNOWN",
+     "claim_directness": "DIRECT",
+     "temporal_scope": "2009..2021",
+     "temporal_state": "HISTORICALLY_ATTESTED",
+     "source_family": "GAZETTEER_SNAPSHOTS",
+     "checked_scope": null,
+     "conflicts": []
+    }
+   ],
+   "anchor_block": {
+    "entity_match": "NOT_SEARCHED",
+    "geometry_relation": "NOT_ASSESSED",
+    "anchor_quality": "NOT_SEARCHED",
+    "spatial_observation_quality": "SPATIAL_NOT_ASSESSED",
+    "geometry_integrity": "UNKNOWN",
+    "legacy_five_class_anchor_status": "NOT_IN_SUPPLY_SCOPE",
+    "legacy_source": "本轮 POI 检索以村级名称为键，社区名未纳入检索范围 → 未采集锚点",
+    "counts": {
+     "n_geom_contained_pois": null,
+     "n_name_matched_pois": null,
+     "n_ambiguous_name_pois": null
+    },
+    "note": "未检索 ≠ 无锚点。"
+   },
+   "note": "现势对应实体（社区）；独立成条，只承接**它自己**的现势观察。",
+   "geometry": {},
+   "derived_claim_evidence_summary": {
+    "note": "**派生摘要**，由本实体 claim 聚合计算，不是独立的行政证据等级；权威来源始终是 claim.administrative_evidence_grade",
+    "n_claims": 2,
+    "max_administrative_evidence_grade": "C",
+    "claim_ids": [
+     "C-新安寺村-02",
+     "C-新安寺村-01"
+    ]
+   }
+  }
+ ],
+ "administrative_events": [
+  {
+   "relation_id": "TR-YS-01",
+   "relation_type": "PREDECESSOR_OF",
+   "subject_entity_key": "云山村|官渡镇",
+   "target_entity": "新云山村|官渡镇",
+   "predecessors": [
+    "云山村|官渡镇",
+    "桥港村|官渡镇",
+    "新安社区|官渡镇"
+   ],
+   "successor_or_counterpart": "新云山村|官渡镇",
+   "claim_refs": [
+    "C-YS-01",
+    "C-YS-06",
+    "C-YS-07",
+    "C-YS-03"
+   ],
+   "derived_administrative_evidence_grade": "B",
+   "reported_event_status": "REPORTED_IN_GOVERNMENT_RESPONSE",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "PARTIALLY_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2022-04-18",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "confirmation_semantics_note": "confirmed = 取得正式行政调整批复原文即 true；本项仅有省政府公开答复 → false。"
+  }
+ ],
+ "observed_label_changes": [
+  {
+   "relation_id": "TR-JP-01",
+   "relation_type": "OBSERVED_VILLAGE_TO_COMMUNITY_LABEL_CHANGE",
+   "subject_entity_key": "金屏村|跳马镇",
+   "counterpart_entity_key": "金屏社区|跳马镇",
+   "claim_refs": [
+    "C-JP-H1",
+    "C-JP-01",
+    "C-JP-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "observed_at_snapshots": [
+    "2019",
+    "2020",
+    "2021"
+   ],
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2019",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "upgrade_condition": "取得调整批复/正式名录沿革，或能证明前后实体继承关系"
+  },
+  {
+   "relation_id": "TR-ZY-01",
+   "relation_type": "OBSERVED_VILLAGE_TO_COMMUNITY_LABEL_CHANGE",
+   "subject_entity_key": "竹隐村|新港镇",
+   "counterpart_entity_key": "竹隐社区|秀峰街道",
+   "claim_refs": [
+    "C-ZY-01",
+    "C-ZY-04",
+    "C-ZY-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "observed_at_snapshots": [
+    "2019",
+    "2020",
+    "2021"
+   ],
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2019",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "upgrade_condition": "取得调整批复/正式名录沿革，或能证明前后实体继承关系"
+  }
+ ],
+ "entity_representation_conflicts": [
+  {
+   "relation_id": "TR-金盆丘村-01",
+   "relation_type": "UNIT_TYPE_OR_NAME_DIVERGENCE",
+   "subject_entity_key": "金盆丘村|青竹湖镇",
+   "counterpart_entity_key": "金盆丘社区|青竹湖街道",
+   "claim_refs": [
+    "C-金盆丘村-03",
+    "C-金盆丘村-04",
+    "C-金盆丘村-01",
+    "C-金盆丘村-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "adjudication_status": "UNRESOLVED",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2009",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "candidate_relations": [
+    "SAME_ENTITY_RENAMED",
+    "T02_PRE_COMMUNITY_ERA_FACE",
+    "T02_NAME_STALE",
+    "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+   ],
+   "alternative_explanations_not_excluded": [
+    "2009 年之前发生过村改居",
+    "T02 几何来自村改居之前",
+    "T02 几何对应现行社区",
+    "T02 面在 2014–2015 仍具村级行政效力"
+   ],
+   "note": "不是已发生的行政沿革事件；不得计入\"已确认撤村设居事件数\""
+  },
+  {
+   "relation_id": "TR-新源村-01",
+   "relation_type": "UNIT_TYPE_OR_NAME_DIVERGENCE",
+   "subject_entity_key": "新源村|青竹湖镇",
+   "counterpart_entity_key": "新源社区|青竹湖街道",
+   "claim_refs": [
+    "C-新源村-03",
+    "C-新源村-04",
+    "C-新源村-01",
+    "C-新源村-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "adjudication_status": "UNRESOLVED",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2009",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "candidate_relations": [
+    "SAME_ENTITY_RENAMED",
+    "T02_PRE_COMMUNITY_ERA_FACE",
+    "T02_NAME_STALE",
+    "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+   ],
+   "alternative_explanations_not_excluded": [
+    "2009 年之前发生过村改居",
+    "T02 几何来自村改居之前",
+    "T02 几何对应现行社区",
+    "T02 面在 2014–2015 仍具村级行政效力"
+   ],
+   "note": "不是已发生的行政沿革事件；不得计入\"已确认撤村设居事件数\""
+  },
+  {
+   "relation_id": "TR-植基村-01",
+   "relation_type": "UNIT_TYPE_OR_NAME_DIVERGENCE",
+   "subject_entity_key": "植基村|青竹湖镇",
+   "counterpart_entity_key": "植基社区|青竹湖街道",
+   "claim_refs": [
+    "C-植基村-03",
+    "C-植基村-04",
+    "C-植基村-01",
+    "C-植基村-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "adjudication_status": "UNRESOLVED",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2009",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "candidate_relations": [
+    "SAME_ENTITY_RENAMED",
+    "T02_PRE_COMMUNITY_ERA_FACE",
+    "T02_NAME_STALE",
+    "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+   ],
+   "alternative_explanations_not_excluded": [
+    "2009 年之前发生过村改居",
+    "T02 几何来自村改居之前",
+    "T02 几何对应现行社区",
+    "T02 面在 2014–2015 仍具村级行政效力"
+   ],
+   "note": "不是已发生的行政沿革事件；不得计入\"已确认撤村设居事件数\""
+  },
+  {
+   "relation_id": "TR-霞凝村-01",
+   "relation_type": "UNIT_TYPE_OR_NAME_DIVERGENCE",
+   "subject_entity_key": "霞凝村|青竹湖镇",
+   "counterpart_entity_key": "霞凝社区|青竹湖街道",
+   "claim_refs": [
+    "C-霞凝村-03",
+    "C-霞凝村-04",
+    "C-霞凝村-01",
+    "C-霞凝村-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "adjudication_status": "UNRESOLVED",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2009",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "candidate_relations": [
+    "SAME_ENTITY_RENAMED",
+    "T02_PRE_COMMUNITY_ERA_FACE",
+    "T02_NAME_STALE",
+    "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+   ],
+   "alternative_explanations_not_excluded": [
+    "2009 年之前发生过村改居",
+    "T02 几何来自村改居之前",
+    "T02 几何对应现行社区",
+    "T02 面在 2014–2015 仍具村级行政效力"
+   ],
+   "note": "不是已发生的行政沿革事件；不得计入\"已确认撤村设居事件数\""
+  },
+  {
+   "relation_id": "TR-兴联村-01",
+   "relation_type": "UNIT_TYPE_OR_NAME_DIVERGENCE",
+   "subject_entity_key": "兴联村|新港镇",
+   "counterpart_entity_key": "兴联社区|秀峰街道",
+   "claim_refs": [
+    "C-兴联村-03",
+    "C-兴联村-04",
+    "C-兴联村-01",
+    "C-兴联村-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "adjudication_status": "UNRESOLVED",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2009",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "candidate_relations": [
+    "SAME_ENTITY_RENAMED",
+    "T02_PRE_COMMUNITY_ERA_FACE",
+    "T02_NAME_STALE",
+    "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+   ],
+   "alternative_explanations_not_excluded": [
+    "2009 年之前发生过村改居",
+    "T02 几何来自村改居之前",
+    "T02 几何对应现行社区",
+    "T02 面在 2014–2015 仍具村级行政效力"
+   ],
+   "note": "不是已发生的行政沿革事件；不得计入\"已确认撤村设居事件数\""
+  },
+  {
+   "relation_id": "TR-新安寺村-01",
+   "relation_type": "UNIT_TYPE_OR_NAME_DIVERGENCE",
+   "subject_entity_key": "新安寺村|新港镇",
+   "counterpart_entity_key": "新安寺社区|青竹湖街道",
+   "claim_refs": [
+    "C-新安寺村-03",
+    "C-新安寺村-04",
+    "C-新安寺村-01",
+    "C-新安寺村-02"
+   ],
+   "derived_administrative_evidence_grade": "C",
+   "adjudication_status": "UNRESOLVED",
+   "formal_approval_status": "NOT_OBTAINED",
+   "administrative_event_verification": "NOT_VERIFIED",
+   "effective_date": "UNKNOWN",
+   "reported_no_later_than": "2009",
+   "geometry_inheritance_status": "NOT_ESTABLISHED",
+   "is_confirmed_administrative_event": false,
+   "candidate_relations": [
+    "SAME_ENTITY_RENAMED",
+    "T02_PRE_COMMUNITY_ERA_FACE",
+    "T02_NAME_STALE",
+    "CROSS_SOURCE_CLASSIFICATION_DIFFERENCE"
+   ],
+   "alternative_explanations_not_excluded": [
+    "2009 年之前发生过村改居",
+    "T02 几何来自村改居之前",
+    "T02 几何对应现行社区",
+    "T02 面在 2014–2015 仍具村级行政效力"
+   ],
+   "note": "不是已发生的行政沿革事件；不得计入\"已确认撤村设居事件数\""
+  }
+ ],
+ "relation_table_counts": {
+  "administrative_events": 1,
+  "observed_label_changes": 2,
+  "entity_representation_conflicts": 6,
+  "candidate_correspondence_pairs": 8,
+  "reported_merger_relations": 1
+ },
+ "counts": {
+  "entities": 29,
+  "historical_admin_entity": 5,
+  "historical_geometry_entity": 6,
+  "current_admin_entity": 10,
+  "current_counterpart_entity": 8,
+  "claims": 58
+ },
+ "observation_status_counts": {
+  "OBSERVED_IN_LATEST_SNAPSHOT": 18,
+  "OBSERVED_HISTORICALLY_ONLY": 5,
+  "OBSERVED_IN_T02_GEOMETRY_ONLY": 6
+ },
+ "publication_eligibility": {
+  "research": "CONDITIONAL",
+  "training": "NOT_AUTHORIZED",
+  "production": "HOLD",
+  "note": "G10/G11 不放行；研究筛查快照，不构成执行授权。"
+ },
+ "ledger_gates": [
+  {
+   "gate_id": "EL01",
+   "description": "历史实体不得因现势对应对象而被标为 OBSERVED_IN_LATEST_SNAPSHOT",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL02",
+   "description": "每个实体至少一条 claim，且每条 claim 有唯一主体",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL03",
+   "description": "行政证据等级只落在 claim 级（实体层不得有独立等级字段）",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL04",
+   "description": "来源族可查；未核验来源不得进入证据",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL05",
+   "description": "全部枚举取值合法",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL06",
+   "description": "三表分离，且无一被标为已确认行政事件",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL07",
+   "description": "每条关系有 claim_refs；counterpart 为独立实体且可查",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL08",
+   "description": "anchor_block 含 legacy_five_class_anchor_status 与 legacy_source",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL09",
+   "description": "队列迁移回执数字一致且口径未变",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL10",
+   "description": "research/training/production 三者分列",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL11",
+   "description": "无隐式维度传播",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL12",
+   "description": "锚点身份匹配与空间关系分离",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL13",
+   "description": "AMap POI 的行政证据等级不得高于 C",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL14",
+   "description": "历史实体与现势对应实体成对存在，关系为 UNRESOLVED 候选",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL15",
+   "description": "全局 claim_id 唯一",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL16",
+   "description": "关系方向与逆关系一致（inverse_relation(a,b) == relation(b,a)）",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL17",
+   "description": "关系级 evidence_ids 齐备，且与关系表共用同一 relation_id",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL18",
+   "description": "claim 时间范围不得超出其证据覆盖范围",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL19",
+   "description": "entity_layer 与 entity_identity_status 语义兼容",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL20",
+   "description": "行政证据等级唯一权威来源为 Claim（实体/关系层只存派生摘要）",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL21",
+   "description": "行政事件的所有前身与后继实体均可解析",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  },
+  {
+   "gate_id": "EL22",
+   "description": "cohort / candidate correspondence / merger 三套统计口径一致",
+   "status": "SEE_VALIDATION_ARTIFACT"
+  }
+ ],
+ "prohibitions": [
+  "不改 T02 / D03 / 冻结基线 / 10 个被覆盖锚点 / λ",
+  "不得把 OBSERVED_VILLAGE_TO_COMMUNITY_LABEL_CHANGE 表述为已发生的撤村设居",
+  "不得把类型/命名分歧记入行政沿革事件数",
+  "不得把「百度与省级名单一致」表述为已获独立来源认证",
+  "不得把现势社区的观察转授给历史实体",
+  "不得把 AMap POI 的空间观测质量当成行政身份证据等级",
+  "历史几何对象不得因名称带「村」字就自动成为历史行政村实体",
+  "关系方向必须遵守 relation_inverse_map（EL16 断言）",
+  "VALID_ANCHOR 不得推出「现行行政村」「几何正确」「空间归属无歧义」"
+ ],
+ "limitations": [
+  "无任何对象达到 A 级",
+  "全部来源族独立性 UNKNOWN",
+  "全部关系的 effective_date 与 formal_approval_status 未取得",
+  "8 个现势对应社区未纳入 POI 检索范围 → 锚点 NOT_SEARCHED（≠ 无锚点）",
+  "繁荣村两部件关系未解决（IoU=0、互不重叠、最近间距约 977 m）",
+  "清江村社港/中和同名歧义未消解",
+  "新距离的独立数值复核待做（投影参考纬度、最近点坐标、地球半径口径）"
+ ]
+}

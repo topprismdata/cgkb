@@ -1,0 +1,62 @@
+# RB-001：可推断性分级（四轴判定）。
+#
+# 规则是数据：条件按声明顺序求值，第一个匹配的生效。
+# 前提等级取 min-closure（前提最低等级 ∩ 规则 cap），代码不参与判定语义。
+rule_id: RB-001
+version: 1
+description: 15 队列对象可推断性分级（四轴判定）
+premise_class: OBSERVATION
+derived_grade_cap: C
+conflicts_from_claims: true
+
+# 参与判定的特征（缺任一特征即弃权，不输出弱结论）。
+required_features:
+  - has_identity_attestation
+  - observation_status
+  - geometry_state
+  - max_claim_grade
+
+# 构成本规则前提的冻结账本 claim predicate。
+# ESTABLISHMENT_MECHANISM（设立机制无公告支撑，D 级）不属"身份/观察/几何"四轴，
+# 计入前提会把可推断性结论整体压到 D，故不作为前提。
+premise_predicates:
+  - EXISTS_AS_ADMIN_UNIT
+  - EXISTS_AS_VILLAGE_AT_2009
+  - EXISTS_AS_VILLAGE_AT_2011
+  - REPORTED_MERGED_INTO_SUCCESSOR
+  - PRESENT_IN_LATEST_SNAPSHOT
+  - OBSERVED_IN_SNAPSHOTS
+  - GEOMETRY_EXISTS_IN_T02
+  - GEOMETRY_CONFLICT
+  - ANCHOR_NAME_GEOMETRY_CONFLICT
+  - ADMIN_COMPOSITION_CORROBORATION
+  - NOT_LISTED_AS_ADMIN_UNIT_IN_CHECKED_SCOPE
+
+statement_template: "{entity_key} 的可推断性分级为 {conclusion_grade}（身份佐证={has_identity_attestation}，观察状态={observation_status}，几何状态={geometry_state}，最高前提等级={max_claim_grade}）"
+
+conditions:
+  # 几何冲突：名称/几何不一致，明确排除在 INFERABLE 之外。
+  - when: {geometry_state: {in: [GEOMETRY_CONFLICT]}}
+    then: {predicate: INFERABILITY_GRADE, grade: MUST_REMAIN_UNRESOLVED}
+  # 对应关系未证明（本体语义：对应体无独立身份证据）→ 保持未决。
+  - when: {entity_layer: {in: [CURRENT_COUNTERPART_ENTITY]}, has_identity_attestation: false}
+    then: {predicate: INFERABILITY_GRADE, grade: MUST_REMAIN_UNRESOLVED}
+  # 四轴齐备 → 可推断。
+  - when:
+      has_identity_attestation: true
+      observation_status: OBSERVED_IN_LATEST_SNAPSHOT
+      geometry_state: {in: [NONE, T02_SURFACE_ONLY]}
+      max_claim_grade: {in: [A, B]}
+    then: {predicate: INFERABILITY_GRADE, grade: INFERABLE}
+  # 仅历史观察或仅几何图层观察 → 部分可推断。
+  - when: {observation_status: {in: [OBSERVED_HISTORICALLY_ONLY, OBSERVED_IN_T02_GEOMETRY_ONLY]}}
+    then: {predicate: INFERABILITY_GRADE, grade: PARTIALLY_INFERABLE}
+  # 最高前提等级只有 C/D → 部分可推断。
+  - when: {max_claim_grade: {in: [C, D]}}
+    then: {predicate: INFERABILITY_GRADE, grade: PARTIALLY_INFERABLE}
+  # 其余情形**不再产出结论**：无任何条件匹配即弃权
+  # （abstain_code=NO_CONDITION_MATCHED，语义即"必须保留待定"）。
+  # v2 契约：always 不得单独产生结论，故此处没有兜底条件。
+
+abstain_when:
+  - {missing_features: [max_claim_grade]}

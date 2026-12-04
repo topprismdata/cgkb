@@ -1,0 +1,55 @@
+# ===========================================================================
+# CGKB — geographic data / source data / training artifacts are NEVER committed.
+# Only the analytical layer (code, rules, tests, reports, review docs, ledger,
+# plan) is version-controlled.
+# ===========================================================================
+
+# ---- Geographic geometry (fences, boundaries, faces, blocks) ----
+*.geojson
+*.shp
+*.shx
+*.dbf
+*.prj
+*.kml
+*.gml
+*.fgb
+*.mml
+*.style
+
+# ---- All source data: OSM extracts, T02 raw/dl, Baidu Baike harvest ----
+/data/
+
+# ---- Large village/township + national hierarchy mapping datasets ----
+village-township-mapping.jsonl
+village-township-mapping-summary.json
+mapping-conflicts.jsonl
+national-hierarchy.jsonl
+
+# ---- Fence geometry-describing outputs (boundary report/html/summary) ----
+*-five-level-fence-report.md
+*-five-level-fence.html
+*-five-level-fence.summary.json
+
+# ---- Raw Baike harvest (source data) ----
+baike-raw/
+
+# ---- Training artifacts (binary model weights / arrays) ----
+*.npy
+*.pt
+*.pkl
+*.bin
+
+# ---- build-output/ is pilot/training/POI-coordinate data; excluded in bulk.
+# The two coordinate-free R12 deliverables are force-added separately:
+#   build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-v3.4.json
+#   build-output/r12-inference/runs/<RUN>/report.md
+build-output/
+
+# ---- Runtime caches / OS cruft ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.DS_Store
+*.log
+logs/

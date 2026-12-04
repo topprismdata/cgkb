@@ -1,0 +1,71 @@
+{
+ "gate_id": "R12-INFERENCE-MANIFEST",
+ "manifest_schema_version": "r12-inference-manifest/1",
+ "run_id": "20261204T001821Z",
+ "run_status": "INVALID",
+ "engine_version": "inference-engine/0.1.0",
+ "generated_at": "2026-12-04T00:18:21+00:00",
+ "frozen_artifacts": {
+  "before": {
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-v3.4.json": "5fca16643ec767ef0f0da7bb464b88813bbc571b8eb204cce6337dc027f59e7b",
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-validation-v3.4.json": "4c9e80d76d036901ec11abb849c0e3fa29404407126bb89adbd194bab13a4b24",
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-semantic-diff-v3.3-v3.4.json": "6a6bcf6e178e4801c1898b6928c25b9631f184840da9aaf635ce8c10325869a0",
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-content-digest-v3.4.json": "6f435c70c4353548bce5bb13dfa81ee7fea034ed54dc19c0a05e9a6d15c231b9",
+   "build-output/changsha-rural-preflight-r01/r12-elimination-verdict-v3.8.json": "f47b047e7bebea559a5af03c1bf045b90c74694464c357479a95dfcc24623aaf",
+   "build-output/changsha-rural-preflight-r01/r12-elimination-verdict-v3.8-validation.json": "deda3c96f8da3469da64cbff6291c8f837330b33bd250b75fce1b61f417546aa"
+  },
+  "after": {
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-v3.4.json": "5fca16643ec767ef0f0da7bb464b88813bbc571b8eb204cce6337dc027f59e7b",
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-validation-v3.4.json": "4c9e80d76d036901ec11abb849c0e3fa29404407126bb89adbd194bab13a4b24",
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-semantic-diff-v3.3-v3.4.json": "6a6bcf6e178e4801c1898b6928c25b9631f184840da9aaf635ce8c10325869a0",
+   "build-output/changsha-rural-preflight-r01/r12-entity-status-ledger-content-digest-v3.4.json": "6f435c70c4353548bce5bb13dfa81ee7fea034ed54dc19c0a05e9a6d15c231b9",
+   "build-output/changsha-rural-preflight-r01/r12-elimination-verdict-v3.8.json": "f47b047e7bebea559a5af03c1bf045b90c74694464c357479a95dfcc24623aaf",
+   "build-output/changsha-rural-preflight-r01/r12-elimination-verdict-v3.8-validation.json": "deda3c96f8da3469da64cbff6291c8f837330b33bd250b75fce1b61f417546aa"
+  },
+  "unchanged": true,
+  "violations": []
+ },
+ "artifacts": {
+  "build-output/r12-inference/runs/20261204T001821Z/chains.json": {
+   "byte_sha256": "1233b6dd4086500e54e44280f788ac98738db894f0a5b67a9e856621061be3d8",
+   "content_sha256_jcs": "44a40583789963696bd23ff71ab1f11f802f64e50543286f6f688e537aa46ae9",
+   "bytes": 63176
+  },
+  "build-output/r12-inference/runs/20261204T001821Z/abstentions.json": {
+   "byte_sha256": "fb465647531ed2f844be82a7c474531997600dbcdfb4ebc3b8485489511f7257",
+   "content_sha256_jcs": "13a9f846d8e4c0f86db7a3ae04979fa2a7b77730cf3b167e0127b7d3564a4687",
+   "bytes": 18618
+  },
+  "build-output/r12-inference/runs/20261204T001821Z/coverage-matrix.json": {
+   "byte_sha256": "953209b3c310dfb004c2e5049b9b7f50fd21a0c80aa27ba09ef5f96aa2931381",
+   "content_sha256_jcs": "977a1daf739b98ac97c84c701baa81e9df7b06337be172bcdbd24224c016e4f5",
+   "bytes": 336
+  },
+  "build-output/r12-inference/runs/20261204T001821Z/validation.json": {
+   "byte_sha256": "2b56c6e928be7bcf2f1bf7b3ce89da8de3a7bee80c55d772251ec4e7bc0890a1",
+   "content_sha256_jcs": "3a084ff8da0a05bf20b8795b9b48edfd49eda459d419b74d4e79214012e5343c",
+   "bytes": 19543
+  },
+  "build-output/r12-inference/runs/20261204T001821Z/counterfactual.json": {
+   "byte_sha256": "36c681d7ca6a01076279cf4a536ad717f4c76b8036f0cb3bad21782e6d98269d",
+   "content_sha256_jcs": "a2512c30099680c4e11302bb205eed74c058d6a2df46f5cc396a2cf2c295b440",
+   "bytes": 5871
+  }
+ },
+ "gates": {
+  "n_checks": 14,
+  "pass": 9,
+  "fail": 5,
+  "failed_check_ids": [
+   "IN02",
+   "IN03",
+   "IN06",
+   "IN08",
+   "IN09"
+  ]
+ },
+ "hash_conventions": {
+  "byte_sha256": "文件字节级 SHA256（与 R12 冻结工件口径一致）",
+  "content_sha256_jcs": "RFC 8785 规范化 JSON 内容哈希（与字节哈希含义不同，不得混用）"
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "artifact": "script-reuse-registry",
+ "version": "v1",
+ "generated": "2026-11-27",
+ "by": "L-b",
+ "purpose": "WP3 nationalization source map: which Beijing scripts become which national pipeline components",
+ "scripts": [
+  {
+   "file": "build_bj_fence.py",
+   "frozen_copy": "scripts/build_bj_fence.py",
+   "purpose": "load D03+T02+OSM, build initial 5-level fence, centroid-assign villages via STRtree",
+   "nationalization": "parameterize province (name/code); keep validation prints as per-province audit log"
+  },
+  {
+   "file": "fix_bj_stray.py",
+   "frozen_copy": "scripts/fix_bj_stray.py",
+   "purpose": "stray-part cleanup: keep main part, drop parts whose centroid lies outside province; fence = union of districts",
+   "nationalization": "generalize to per-province stray check (GPT plan §4.2); classify dropped parts into anomaly ledger"
+  },
+  {
+   "file": "build_bj_map.py",
+   "frozen_copy": "scripts/build_bj_map.py",
+   "purpose": "standalone SVG HTML map from geojson+summary",
+   "nationalization": "parameterize labels; optional per-province artifact"
+  },
+  {
+   "file": "to_gcj02.py",
+   "frozen_copy": "scripts/to_gcj02.py",
+   "purpose": "WGS84->GCJ-02 via public standard algorithm (xyconvert)",
+   "nationalization": "batch over provinces; record offset stats; HK/MO/TW applicability check (WP6)"
+  },
+  {
+   "file": "t02_dbf.py",
+   "frozen_copy": "scripts/t02_dbf.py",
+   "purpose": "NaN-safe T02 DBF reader",
+   "nationalization": "reuse as-is; schema adapter (WP3) handles per-province field drift"
+  }
+ ],
+ "schema_adapters_needed": [
+  "per-province shapefile field drift (WP1 schema census feeds this)",
+  "legacy code prefixes (Beijing found 4 groups: 110103/110104/110228/110229) -> geometry fallback branch",
+  "POLYGONZ->Polygon2D normalization"
+ ],
+ "township_layer_tag": "any L4 output MUST carry properties.derivation=code-based (L-a decision 2026-11-27); never merged with geometric fences"
+}

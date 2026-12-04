@@ -1,0 +1,34 @@
+# RC-001：时间线断言（名称形式在 t 出现）。
+#
+# 规则是数据：条件按声明顺序求值，第一个匹配的生效。
+# 本规则只断言"名称形式在某快照年份出现"，不断言该单位被撤销/撤并。
+rule_id: RC-001
+version: 1
+description: 名称形式时间线断言（快照中出现的名称形式）
+premise_class: OBSERVATION
+derived_grade_cap: C
+conflicts_from_claims: true
+
+required_features:
+  - name_forms_by_snapshot
+  - observation_status
+
+# 前提只取"快照中观察到该名称形式"的 claim。
+premise_predicates:
+  - OBSERVED_IN_SNAPSHOTS
+
+statement_template: "{entity_key}：名称形式「{entity_name}」在快照年份 {name_years} 出现（该快照观察到的名称形式：{name_forms}）"
+
+conditions:
+  # 现势快照仍观察到该名称形式。
+  - when:
+      has_name_forms: true
+      observation_status: OBSERVED_IN_LATEST_SNAPSHOT
+    then: {predicate: ADMIN_UNIT_NAME_PRESENT_AT, grade: NAME_FORM_PRESENT_AT_SNAPSHOT_YEARS_AND_CURRENT}
+  # 仅在历史快照中观察到该名称形式（现势已由上一条件覆盖，此处兜底）。
+  - when:
+      has_name_forms: true
+    then: {predicate: ADMIN_UNIT_NAME_PRESENT_AT, grade: NAME_FORM_PRESENT_AT_SNAPSHOT_YEARS}
+
+abstain_when:
+  - {missing_features: [name_forms_by_snapshot]}
